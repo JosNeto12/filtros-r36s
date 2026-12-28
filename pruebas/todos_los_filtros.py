@@ -19,7 +19,7 @@ for r in todo[:int(os.environ.get('MAXIMO', 0)) or None]:
         b = C.create_string_buffer(640 * 480 * 4)
         P.gl('glReadPixels', 0, 0, 640, 480, 0x1908, 0x1401, b)
         f.soltar()
-        if max(b.raw[0::44]) < 12:
+        if max(max(b.raw[c::44]) for c in range(3)) < 12:
             raise ValueError('sale negro')
         bien += 1
     except Exception as e:
