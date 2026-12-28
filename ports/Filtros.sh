@@ -8,9 +8,12 @@ if [ "$(cat /sys/class/graphics/fb0/bits_per_pixel 2>/dev/null)" = 32 ] && [ "$(
   printf '\033[?25l' > /dev/tty1 2>/dev/null
   zcat "$D/inicio.fb.gz" 2>/dev/null | sudo tee /dev/fb0 > /dev/null 2>&1
 fi
-[ -f "$P/Pantalla Game Boy.sh" ] && mkdir -p "$H" && mv -f "$P/Pantalla Game Boy.sh" "$H/"
 [ -f "$D/error.txt" ] && rm -f "$D/error.txt"
 if ! PYTHONDONTWRITEBYTECODE=1 python3 "$D/filtros.py" > "$D/salida.txt" 2>&1; then
   printf 'No pude abrir Filtros / Could not start.\nports/filtros/error.txt\n' > /dev/tty1 2>/dev/null; sleep 6
+elif grep -q '"v": 3' "$D/ajustes.json" 2>/dev/null; then
+  # La configuracion de "Pantalla Game Boy" (la version anterior) ya se paso a esta app: se quita
+  rm -f "$P/Pantalla Game Boy.sh" "$H/Pantalla Game Boy.sh"
+  [ -f "$P/pantalla_gb/pantalla_gb.py" ] && rm -rf "$P/pantalla_gb"
 fi
 printf '\033c' > /dev/tty1 2>/dev/null

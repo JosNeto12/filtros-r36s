@@ -2,6 +2,10 @@
 
 La versión está en `ports/filtros/VERSION`. Se usa `mayor.menor.arreglo`.
 
+## 0.11.1 (28 dic 2026) · beta
+
+- Al abrirla por primera vez, quita la app anterior ("Pantalla Game Boy") después de pasar su configuración.
+
 ## 0.11.0 (28 dic 2026) · beta
 
 - Muestra el filtro que ya usaba cada consola, con vista previa, y no lo toca hasta que guardes otro. Al quitar, dice a cuál vuelve.

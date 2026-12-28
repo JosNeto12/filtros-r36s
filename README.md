@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![versión](https://img.shields.io/badge/versión-0.11.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+[![versión](https://img.shields.io/badge/versión-0.11.1_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
 **Español** · [English](README.en.md)
 
