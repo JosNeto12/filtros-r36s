@@ -2,9 +2,16 @@
 
 La versión está en `ports/filtros/VERSION`. Se usa `mayor.menor.arreglo`.
 
+## 0.10.0 (28 dic 2026) · beta
+
+- Nuevo: Neo Geo (y Neo Geo CD) y Arcade (FBNeo, CPS 1, 2 y 3, MAME), con sus escenas. Ya son 15 sistemas.
+- Los juegos verticales de arcade conservan su forma, y los efectos siguen el giro de la imagen.
+- Tamaño nuevo en arcade: "La del juego", porque cada juego tiene su propia proporción.
+- Arreglado: el filtro de NES no se aplicaba con el emulador FCEUmmod.
+
 ## 0.9.1 (28 dic 2026) · beta
 
-- Arreglado: no se detectaban los emuladores extra de ArkOS porque su lista de sistemas trae una línea mal escrita. El filtro no se aplicaba si usabas uno de ellos.
+- Arreglado: no se detectaban los emuladores extra de ArkOS porque su lista de sistemas trae una línea mal escrita.
 
 ## 0.9.0 (28 dic 2026) · beta
 

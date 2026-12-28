@@ -31,6 +31,7 @@ class NoSePuede(Exception):
     pass
 
 class Filtro:
+    giro = False
     def __init__(s, P, preset=None, texto=None):
         s.P, s.pases, s.luts, s.param, s.fbos = P, [], [], {}, []
         d = preset or {'shaders': '1', 'filter_linear0': 'true'}
@@ -165,8 +166,10 @@ class Filtro:
             if 'FrameDirection' in un:
                 P.gl('glUniform1i', un['FrameDirection'], 1)
             if 'MVPMatrix' in un:   # la fila 0 de cada imagen es la de arriba; solo la pantalla va al reves
-                e, o = (-2, 1) if fin else (2, -1)
-                P.gl('glUniformMatrix4fv', un['MVPMatrix'], 1, 0, (F * 16)(2, 0, 0, 0, 0, e, 0, 0, 0, 0, -1, 0, -1, o, 0, 1))
+                m = (2, 0, 0, -2, -1, 1) if fin else (2, 0, 0, 2, -1, -1)
+                if fin and s.giro:   # juego vertical: la imagen llega acostada y se gira al final, igual que en RetroArch
+                    m = (0, 2, 2, 0, -1, -1)
+                P.gl('glUniformMatrix4fv', un['MVPMatrix'], 1, 0, (F * 16)(m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, -1, 0, m[4], m[5], 0, 1))
             for k, v in s.param.items():
                 if k in p['uni']:
                     P.gl('glUniform1fv', p['uni'][k], 1, (F * 1)(v))

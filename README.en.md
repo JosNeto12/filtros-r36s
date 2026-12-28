@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![version](https://img.shields.io/badge/version-0.9.1_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.10.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 [Español](README.md) · **English**
 
@@ -11,14 +11,14 @@ Choose how each system looks on your R36S, with a live preview and no RetroArch 
 > **Beta.** Tested on PC (RetroArch 1.18 and 1.22) and in a virtual machine, but not yet on enough consoles. Back up your SD card first.
 
 ## Features
-- **13 systems:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color and Atari Lynx. Only systems with games are shown.
+- **15 systems:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color and Atari Lynx. Only systems with games are shown.
 - **Built-in filters:** 12 Game Boy palettes, plus screen colors, LCD grid, scanlines and CRT for the other systems.
 - **RetroArch filters:** finds your `.glslp` presets and flags new ones. 529 of the 625 in the [official collection](https://github.com/libretro/glsl-shaders) work; the rest need features this chip lacks.
 - **Speed:** measures each filter in milliseconds and warns you if it may be slow.
 - **Languages:** Spanish, English and Portuguese.
 - **Optional extras:** a volume and brightness bar over any game, and a Sleep / Power off / Cancel menu when you hold the power button for 2 seconds. A short press still sleeps.
 
-![Twelve systems with different filters](docs/consolas.png)
+![The systems with different filters](docs/consolas.png)
 
 ![Filter list](docs/lista.png) ![Volume bar](docs/barra.png)
 
@@ -51,7 +51,7 @@ Choose how each system looks on your R36S, with a live preview and no RetroArch 
 Filters apply the next time you open a game. To add more, copy `.glslp` files with their folders into `ports/filtros/extra`.
 
 ## Missing systems
-- **Can be added:** Neo Geo, arcade (FBNeo, CPS, MAME), Neo Geo CD, Atari 2600, 5200 and 7800, MSX, ColecoVision, SG-1000, Super Game Boy and Virtual Boy.
+- **Can be added:** Atari 2600, 5200 and 7800, MSX, ColecoVision, SG-1000, Super Game Boy and Virtual Boy.
 - **Unlikely:** Nintendo 64, Dreamcast, Saturn and PSP already push the chip hard. Nintendo DS does not run on RetroArch, so these filters do not apply.
 
 ## Uninstall

@@ -24,8 +24,15 @@
 VIN vec4 VertexCoord;
 VIN vec4 TexCoord;
 VOUT vec2 vTex;
+VOUT vec2 vSal;
 uniform mat4 MVPMatrix;
-void main() { gl_Position = MVPMatrix * VertexCoord; vTex = TexCoord.xy; }
+uniform vec2 OutputSize;
+void main() {
+  gl_Position = MVPMatrix * VertexCoord;
+  vTex = TexCoord.xy;
+  // en los juegos verticales la imagen sale girada: el ancho y el alto se cambian
+  vSal = abs(MVPMatrix[0][0]) < abs(MVPMatrix[0][1]) ? OutputSize.yx : OutputSize;
+}
 #elif defined(FRAGMENT)
 #ifdef GL_ES
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -42,8 +49,8 @@ out vec4 Color;
 #define Color gl_FragColor
 #endif
 FIN vec2 vTex;
+FIN vec2 vSal;
 uniform sampler2D Texture;
-uniform vec2 OutputSize;
 uniform vec2 TextureSize;
 uniform vec2 InputSize;
 vec3 leer(vec2 p) { return TEX(Texture, clamp(p, vec2(0.5), InputSize - 0.5) / TextureSize).rgb; }
@@ -92,7 +99,7 @@ void main() {
   borde = m.x * m.y * (1.0 - 0.16 * dot(d, d) * 0.5);
 #endif
   vec2 p = uv * InputSize;
-  vec2 esc = max(OutputSize / InputSize, vec2(1.0));
+  vec2 esc = max(vSal / InputSize, vec2(1.0));
 #if SUAVE == 1
   vec2 q = p;
 #else
@@ -131,7 +138,7 @@ void main() {
 #else
   float l = luz(col);
   col *= 1.0 - f * (0.95 - 0.45 * l) * linea(p + vec2(0.0, 0.0), 0.5 / esc, 0.42).y;
-  float z = mod(floor(vTex.x * TextureSize.x / InputSize.x * OutputSize.x), 3.0);
+  float z = mod(floor(vTex.x * TextureSize.x / InputSize.x * vSal.x), 3.0);
   vec3 mas = z < 0.5 ? vec3(1.0, 0.62, 0.62) : (z < 1.5 ? vec3(0.62, 1.0, 0.62) : vec3(0.62, 0.62, 1.0));
   col = min(col * mix(vec3(1.0), mas, f * 0.6) * (1.0 + 0.38 * f), 1.0);
 #endif

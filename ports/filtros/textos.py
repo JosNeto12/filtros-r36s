@@ -18,6 +18,7 @@ T = {
     'p4': ('Pocket (gris)', 'Pocket (gray)', 'Pocket (cinza)'), 'p5': ('Light (turquesa)', 'Light (teal)', 'Light (turquesa)'), 'p6': ('Crema', 'Cream', 'Creme'), 'p7': ('Ámbar', 'Amber', 'Âmbar'),
     'p8': ('Azul hielo', 'Ice blue', 'Azul gelo'), 'p9': ('Rojo', 'Red', 'Vermelho'), 'p10': ('Violeta', 'Purple', 'Violeta'), 'p11': ('Rosa', 'Pink', 'Rosa'), 'p12': ('Noche (invertido)', 'Night (inverted)', 'Noite (invertido)'),
     't1': ('Píxel perfecto', 'Pixel perfect', 'Pixel perfeito'), 't2': ('Alto completo', 'Full height', 'Altura total'), 't3': ('Ancho completo', 'Full width', 'Largura total'), 't4': ('Pantalla completa', 'Full screen', 'Tela cheia'),
+    't5': ('La del juego', 'Game aspect', 'A do jogo'),
     'pie': ('START guardar    A lista    X ver    Y escena    SELECT quitar    B salir', 'START save    A list    X view    Y scene    SELECT remove    B exit', 'START salvar    A lista    X ver    Y cena    SELECT remover    B sair'),
     'pielista': ('A elegir    L1/R1 página    X ver    Y escena    B volver', 'A choose    L1/R1 page    X view    Y scene    B back', 'A escolher    L1/R1 página    X ver    Y cena    B voltar'),
     'guardado': ('Guardado', 'Saved', 'Salvo'), 'sin': ('Cambios sin guardar', 'Unsaved changes', 'Alterações não salvas'), 'nada': ('Esta consola no tiene filtro', 'No filter on this system', 'Este console não tem filtro'),

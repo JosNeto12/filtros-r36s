@@ -26,6 +26,7 @@ EST={'gbc':dict(PAL,cielo=((152,208,248),(224,240,248)),n=32),'gba':dict(PAL,cie
  'snes':dict(PAL,cielo=((64,72,168),(248,184,152)),lejos=(136,112,184),monte=(88,80,152),n=32),
  'md':dict(PAL,cielo=((0,72,180),(108,180,252)),lejos=(72,108,180),monte=(36,72,144),tierra=(180,108,36),tierra2=(108,36,0),bloque=(252,180,36),n=8,trama=1),
  'gg':dict(PAL,cielo=((68,136,238),(170,221,255)),n=16),'ms':dict(PAL,cielo=((85,170,255),(85,170,255)),hoja=(0,170,0),hoja2=(170,255,85),tierra=(170,85,0),tierra2=(85,0,0),pasto=(0,255,85),plano=1,n=4),
+ 'neo':dict(PAL,cielo=((40,72,184),(136,224,248)),lejos=(112,128,216),monte=(72,72,168),n=32),'arc':dict(PAL,cielo=((24,40,120),(255,152,96)),lejos=(152,88,144),monte=(88,48,112),tierra=(200,128,64),n=32),
  'psx':dict(PAL,cielo=((40,56,120),(240,160,112)),lejos=(104,88,136),monte=(72,64,112),n=32,trama=1),'pce':dict(PAL,cielo=((36,72,180),(144,216,252)),n=8),
  'ngpc':dict(PAL,cielo=((119,187,255),(204,238,255)),n=16),'wsc':dict(PAL,cielo=((102,153,238),(221,238,255)),n=16),'lynx':dict(PAL,cielo=((68,102,204),(153,204,238)),n=16)}
 B4=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]
@@ -111,18 +112,35 @@ def carrera(W,H,e,rnd):
     d.fontmode='1'; F=ImageFont.load_default(size=10)
     for q,c in ((1,(0,0,0)),(0,(255,255,255))): d.text((6+q,2+q),'2/12',font=F,fill=c); d.text((W-52+q,2+q),'187 KM',font=F,fill=c)
     return cerrar(i,e)
+def naves(W,H,e,rnd):
+    # Vertical, para arcade
+    i=Image.new('RGB',(W,H)); d=ImageDraw.Draw(i); grad(d,W,0,H,(8,8,40),(40,16,72),None)
+    for a in range(90): x,y,c=rnd.randrange(W),rnd.randrange(H),rnd.choice((90,150,230)); d.point((x,y),fill=(c,c,min(255,c+25)))
+    d.ellipse((130,150,300,320),fill=(56,72,144)); d.ellipse((140,158,300,320),fill=(80,104,184)); d.ellipse((165,185,200,205),fill=(64,84,160)); d.ellipse((190,228,215,242),fill=(64,84,160))
+    def nave(x,y,s,c,ar):
+        o=mez(c,(0,0,0),.5); l=mez(c,(255,255,255),.5); q=1 if ar else -1
+        d.polygon([(x-s,y+q*s*.7),(x-s*.3,y-q*s*.1),(x+s*.3,y-q*s*.1),(x+s,y+q*s*.7),(x,y+q*s*.4)],fill=c,outline=o); d.polygon([(x-s*.28,y+q*s*.6),(x,y-q*s),(x+s*.28,y+q*s*.6)],fill=l,outline=o); d.ellipse((x-3,y-4,x+3,y+4),fill=(72,216,255) if ar else (255,72,64))
+    for a in range(5): nave(32+a*40,52+(a%2)*14,13,(200,64,88) if a%2 else (112,176,72),0)
+    nave(112,112,24,(168,88,200),0); nave(100,244,17,(232,232,240),1)
+    for x,y in ((92,206),(108,206),(92,176),(108,176),(92,146),(108,146)): d.rectangle((x-1,y-5,x+1,y+5),fill=(255,240,96)); d.line((x,y-5,x,y+5),fill=(255,255,255))
+    for x,y in ((60,120),(150,150),(180,96),(40,170)): d.ellipse((x-3,y-3,x+3,y+3),fill=(255,120,40)); d.ellipse((x-1,y-1,x+1,y+1),fill=(255,248,200))
+    for r,c in ((13,(255,96,32)),(9,(255,184,64)),(5,(255,255,216))): d.ellipse((186-r,62-r,186+r,62+r),fill=c)
+    for a in range(5): d.line((100-3+a*1.5,262,100-3+a*1.5,268+a%2*4),fill=(255,160,48))
+    d.fontmode='1'; F=ImageFont.load_default(size=10)
+    d.text((8,2),'1UP 024680',font=F,fill=(255,255,255)); d.text((132,2),'TOP 098760',font=F,fill=(255,216,72)); d.text((8,H-15),'BOMBAS 3',font=F,fill=(120,255,160))
+    return cerrar(i,e)
 import ast
 src=open(O+'filtros.py').read(); R={}
 import re
 for m in re.finditer(r"^    \('(\w+)', '([^']+)', \[[^\]]*\], (\d+), (\d+), '(\w+)'",src,re.M): R[m[1]]=(int(m[3]),int(m[4]))
-assert len(R)==13,R
-z=zipfile.ZipFile(O+'escenas.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9); hoja=Image.new('RGB',(3*330,12*250),(40,40,40)); f=0
+assert len(R)==15,R
+z=zipfile.ZipFile(O+'escenas.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9); hoja=Image.new('RGB',(3*400,14*300),(40,40,40)); f=0
 for k,(W,H) in R.items():
     if k=='gb':
         for n in range(3):
             g=open(os.path.join(RAIZ,f'arte/escenas_gb/escena{n}.bin'),'rb').read(); z.writestr(f'gb_{n}',bytes(v*85 for v in g for _ in range(3)))
         continue
-    for n,fn in enumerate((plataformas,pueblo,carrera)):
-        i=fn(W,H,EST[k],random.Random(5)); z.writestr(f'{k}_{n}',i.tobytes()); hoja.paste(i,(n*330,f*250))
+    for n,fn in enumerate((plataformas,carrera,naves) if k=='arc' else (plataformas,pueblo,carrera)):
+        i=fn(*((224,288) if fn is naves else (W,H)),EST[k],random.Random(5)); z.writestr(f'{k}_{n}',(i.transpose(Image.Transpose.ROTATE_270) if fn is naves else i).tobytes()); hoja.paste(i,(n*400,f*300))
     f+=1
 z.close(); hoja.save(os.path.join(RAIZ,'arte/hoja.png'))

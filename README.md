@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![versión](https://img.shields.io/badge/versión-0.9.1_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+[![versión](https://img.shields.io/badge/versión-0.10.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
 **Español** · [English](README.en.md)
 
@@ -13,15 +13,16 @@ Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los me
 ## Qué hace
 
 ### Filtros
-- **13 sistemas:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color y Atari Lynx. Solo muestra los que tienen juegos.
+- **15 sistemas:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color y Atari Lynx. Solo muestra los que tienen juegos.
 - **Filtros propios:** 12 paletas para Game Boy, y color de pantalla, rejilla LCD, scanlines y televisor de tubo para los demás.
 - **Filtros de RetroArch:** encuentra los `.glslp` que tengas y marca los que agregues después. De los 625 de la [colección oficial](https://github.com/libretro/glsl-shaders) funcionan 529; el resto usa funciones que el chip de la consola no tiene.
 - **Velocidad:** mide los milisegundos de cada filtro y avisa si puede ir lento.
+- **Juegos verticales de arcade:** conservan su forma y el efecto sigue el giro de la imagen.
 - **Tamaño:** píxel perfecto, alto o ancho completo, o pantalla completa.
 
-![Doce consolas con filtros distintos](docs/consolas.png)
+![Los sistemas con filtros distintos](docs/consolas.png)
 
-![Lista de filtros](docs/lista.png) ![Game Boy](docs/gameboy.png)
+![Lista de filtros](docs/lista.png) ![Arcade vertical](docs/arcade.png)
 
 ### Extras (opcionales)
 - **Barra de volumen y brillo** encima del juego, sin tocar el emulador.
@@ -83,7 +84,7 @@ Revísalos antes de publicarlos.
 | `pruebas` | Pruebas para PC |
 
 ## Sistemas que faltan
-- **Se pueden agregar:** Neo Geo, arcade (FBNeo, CPS, MAME), Neo Geo CD, Atari 2600, 5200 y 7800, MSX, ColecoVision, SG-1000, Super Game Boy y Virtual Boy.
+- **Se pueden agregar:** Atari 2600, 5200 y 7800, MSX, ColecoVision, SG-1000, Super Game Boy y Virtual Boy.
 - **Poco viables:** Nintendo 64, Dreamcast, Saturn y PSP ya exigen mucho al chip. Nintendo DS no usa RetroArch, así que estos filtros no le aplican.
 
 ## Traducir

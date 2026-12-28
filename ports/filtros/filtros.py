@@ -26,6 +26,7 @@ PALETAS = [None,   # de oscuro a claro
 FUERZAS = (0.35, 0.6, 0.85)
 GBN = ['Gambatte', 'mGBA', 'SameBoy', 'DoubleCherryGB', 'TGB Dual', 'VBA-M', 'Gearboy']
 SEGA = ['Genesis Plus GX', 'Genesis Plus GX Wide', 'Genesis Plus GX EX', 'PicoDrive', 'Gearsystem', 'SMS Plus GX']
+ARC = ['FinalBurn Neo', 'FB Alpha 2012', 'MAME 2003-Plus', 'MAME 2003 (0.78)', 'MAME']
 TV = ([0, 7, 8, 6, 9, 10], [0, 1, 5, 6, 7])
 def LCD(*c): return (list(c), [0, 4, 3, 2, 1])
 # clave, nombre, carpetas, ancho, alto, tipo, (colores, efectos), nucleos
@@ -33,9 +34,11 @@ SISTEMAS = [
     ('gb', 'Game Boy', ['gb'], 160, 144, 'gb', (list(range(13)), [0, 1, 2, 3]), GBN),
     ('gbc', 'Game Boy Color', ['gbc'], 160, 144, 'lcd', LCD(0, 2, 4, 6, 9), GBN),
     ('gba', 'Game Boy Advance', ['gba'], 240, 160, 'lcd', LCD(0, 3, 4, 6, 9), ['mGBA', 'gpSP', 'VBA Next', 'VBA-M']),
-    ('nes', 'NES / Famicom', ['nes', 'famicom', 'fds'], 256, 240, 'tv', TV, ['Nestopia', 'FCEUmm', 'QuickNES', 'Mesen']),
+    ('nes', 'NES / Famicom', ['nes', 'famicom', 'fds'], 256, 240, 'tv', TV, ['Nestopia', 'FCEUmm', 'FCEUmmod', 'QuickNES', 'Mesen']),
     ('snes', 'Super Nintendo', ['snes', 'sfc', 'snes-hacks', 'satellaview', 'sufami'], 256, 224, 'tv', TV, ['Snes9x', 'Snes9x 2010', 'Snes9x 2005', 'Snes9x 2005 Plus', 'Snes9x 2002', 'ChimeraSNES', 'Beetle Supafaust', 'bsnes']),
     ('md', 'Mega Drive / Genesis', ['megadrive', 'genesis', 'segacd', 'sega32x'], 320, 224, 'tv', TV, SEGA),
+    ('neo', 'Neo Geo', ['neogeo', 'neogeocd'], 320, 224, 'tv', TV, ARC + ['Geolith', 'NeoCD']),
+    ('arc', 'Arcade', ['arcade', 'fbneo', 'cps1', 'cps2', 'cps3', 'mame', 'mame2003', 'mame2000', 'hbmame'], 384, 224, 'arcade', TV, ARC + ['FB Alpha 2016', 'FB Alpha', 'MAME 2000', 'MAME 2010', 'MAME 2015', 'MAME 2016', 'HBNeo']),
     ('gg', 'Game Gear', ['gamegear'], 160, 144, 'lcd', LCD(0, 5, 2, 6, 9), SEGA),
     ('ms', 'Master System', ['mastersystem'], 256, 192, 'tv', TV, SEGA),
     ('psx', 'PlayStation', ['psx'], 320, 240, 'tv', TV, ['PCSX-ReARMed', 'SwanStation', 'DuckStation', 'Beetle PSX']),
@@ -45,8 +48,16 @@ SISTEMAS = [
     ('lynx', 'Atari Lynx', ['atarilynx'], 160, 102, 'lcd', LCD(0, 5, 2, 6, 9), ['Handy', 'Beetle Lynx']),
 ]
 
-def tamanos(s):
+def vertical(s, n):   # la ultima escena de arcade es de un juego vertical; llega acostada, como los de verdad
+    return s[5] == 'arcade' and n == 2
+
+def medida(s, n):
+    return (288, 224) if vertical(s, n) else (s[3], s[4])
+
+def tamanos(s, n=0):
     w, al = s[3], s[4]
+    if s[5] == 'arcade':   # cada juego tiene su forma: RetroArch usa la que indica el emulador
+        return [('t5', 0, (140, 0, 360, 480) if vertical(s, n) else (0, 0, 640, 480)), ('t4', 0, (0, 0, 640, 480))]
     k = min(640 // w, 480 // al)
     r = [('t1', k, w * k, al * k)]
     if s[5] != 'tv':
@@ -61,7 +72,7 @@ def tamanos(s):
 
 def base(s):   # color, efecto, intensidad, sombra/suavizado, tamano, filtro externo
     t = len(tamanos(s)) - 1
-    return [1 if s[0] == 'gb' else 0, 0, 1, 0, t if s[5] == 'tv' else (1 if s[0] in ('gba', 'wsc', 'lynx') and t > 1 else 0), '']
+    return [1 if s[0] == 'gb' else 0, 0, 1, 0, t if s[5] == 'tv' else 0 if s[5] == 'arcade' else (1 if s[0] in ('gba', 'wsc', 'lynx') and t > 1 else 0), '']
 
 def valido(s, a):
     lim = (len(s[6][0]), len(s[6][1]), 3, 2, len(tamanos(s)))
@@ -96,6 +107,13 @@ def nucleos(s, b):
     # Los conocidos, mas los que la consola tenga puestos para ese sistema.
     # Se lee como texto porque algunos es_systems.cfg de ArkOS no son XML valido.
     n = list(s[7])
+    if ARC[0] in n:   # hay muchas variantes: se suman las que ya se hayan usado (RetroArch les crea carpeta)
+        try:
+            for d in sorted(os.listdir(ruta(cfg(b, 'rgui_config_directory') or os.path.join(b, 'config')))):
+                if d not in n and re.search(r'mame|fb ?neo|fb ?alpha|final ?burn', d, re.I):
+                    n.append(d)
+        except OSError:
+            pass
     try:
         t = re.sub(r'<!--.*?-->', '', open(os.environ.get('PRUEBA_ES', '/etc/emulationstation/es_systems.cfg'), errors='replace').read(), flags=re.S)
     except OSError:
@@ -133,8 +151,8 @@ def archivos(s, b):
 def guardar(s, a):
     # Sin coordenadas fijas: cada version de RetroArch las centra distinto. Con estas opciones centra el solo.
     n = tamanos(s)[a[4]][0]
-    lugar = ''.join('%s = "%s"\n' % kv for kv in (('aspect_ratio_index', 0 if n == 't4' else 21), ('video_scale_integer', 'true' if n == 't1' else 'false'), ('video_scale_integer_axis', 0),
-        ('video_scale_integer_scaling', 0), ('video_scale_integer_overscale', 'false'), ('video_viewport_bias_x', '0.500000'), ('video_viewport_bias_y', '0.500000')))
+    lugar = ''.join('%s = "%s"\n' % kv for kv in (('aspect_ratio_index', {'t4': 0, 't5': 22}.get(n, 21)), ('video_scale_integer', 'true' if n == 't1' else 'false'), ('video_scale_integer_axis', 0),
+        ('video_scale_integer_scaling', 0), ('video_scale_integer_overscale', 'false'), ('video_viewport_bias_x', '0.500000'), ('video_viewport_bias_y', '0.500000')) + ((('video_allow_rotate', 'true'),) if s[5] == 'arcade' else ()))
     for b in ras():
         if a[5]:
             d = externo(a[5])
@@ -301,7 +319,7 @@ class Pantalla:
     def escena(s, sis, n):
         k = '%s_%d' % (sis[0], n)
         if k not in s.tex:
-            s.tex[k] = s.textura(s.zip.read(k), sis[3], sis[4], 0x1907, 0x2601)
+            s.tex[k] = s.textura(s.zip.read(k), medida(sis, n)[0], medida(sis, n)[1], 0x1907, 0x2601)
         return s.tex[k]
     def dibujar(s, datos, comp, modo):
         paso = comp * 2
@@ -464,10 +482,11 @@ class App:
         a = s.A
         ext = s.lista['ver'] if s.lista and s.lista.get('ver') else a[5]
         k = ext or (s.S[0],) + tuple(a[:4])
-        t = tamanos(s.S)[a[4]][2]
-        if (k, t, s.S[0]) == s.clave:
+        t = tamanos(s.S, s.esc)[a[4]][2]
+        k = (k, t, s.S[0], vertical(s.S, s.esc))
+        if k == s.clave:
             return
-        s.clave = (k, t, s.S[0])
+        s.clave = k
         if s.f:
             s.f.soltar()
         s.f = s.error = s.ms = None
@@ -483,6 +502,7 @@ class App:
                     f.write(ext)
                     f.flush(); os.fsync(f.fileno())
             s.f = Filtro(s.P, externo(ext)) if ext else Filtro(s.P, texto=filtro(s.S, a))
+            s.f.giro = vertical(s.S, s.esc)
             s.ms = s.f.medir(*s.donde())
         except (NoSePuede, OSError, ValueError, KeyError, ZeroDivisionError) as e:
             if os.environ.get('PRUEBA_DETALLE'):
@@ -491,9 +511,9 @@ class App:
         if ext and os.path.exists(s.testigo):
             os.remove(s.testigo)
     def donde(s):
-        x, y, w, al = tamanos(s.S)[s.A[4]][2]
+        x, y, w, al = tamanos(s.S, s.esc)[s.A[4]][2]
         ex, ey = s.P.an / 640.0, s.P.al / 480.0
-        return s.P.escena(s.S, s.esc), s.S[3], s.S[4], int(x * ex), int(s.P.al - (y + al) * ey), int(w * ex), int(al * ey)
+        return (s.P.escena(s.S, s.esc),) + medida(s.S, s.esc) + (int(x * ex), int(s.P.al - (y + al) * ey), int(w * ex), int(al * ey))
     # --- dibujo
     def filas(s):
         a, S = s.A, s.S
