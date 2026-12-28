@@ -10,7 +10,7 @@ from motor import Filtro
 P = F.Pantalla()
 s = [x for x in F.SISTEMAS if x[0] == 'snes'][0]
 t = P.escena(s, 0)
-todo = sorted({r for v in F.buscar().values() for _, r in v})
+todo = sorted({r for v in F.buscar()[0].values() for _, r in v})
 bien = 0
 for r in todo[:int(os.environ.get('MAXIMO', 0)) or None]:
     try:

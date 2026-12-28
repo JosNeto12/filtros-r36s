@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![version](https://img.shields.io/badge/version-0.10.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.11.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 [Español](README.md) · **English**
 
@@ -13,7 +13,8 @@ Choose how each system looks on your R36S, with a live preview and no RetroArch 
 ## Features
 - **15 systems:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color and Atari Lynx. Only systems with games are shown.
 - **Built-in filters:** 12 Game Boy palettes, plus screen colors, LCD grid, scanlines and CRT for the other systems.
-- **RetroArch filters:** finds your `.glslp` presets and flags new ones. 529 of the 625 in the [official collection](https://github.com/libretro/glsl-shaders) work; the rest need features this chip lacks.
+- **RetroArch filters:** finds your `.glslp` presets and loose `.glsl` files, homemade ones included, and flags new ones. 529 of the 625 in the [official collection](https://github.com/libretro/glsl-shaders) work; the rest need features this chip lacks.
+- **Your current filter:** shows what each system already uses and leaves it alone until you save another.
 - **Speed:** measures each filter in milliseconds and warns you if it may be slow.
 - **Languages:** Spanish, English and Portuguese.
 - **Optional extras:** a volume and brightness bar over any game, and a Sleep / Power off / Cancel menu when you hold the power button for 2 seconds. A short press still sleeps.

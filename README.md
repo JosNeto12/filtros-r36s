@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![versión](https://img.shields.io/badge/versión-0.10.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+[![versión](https://img.shields.io/badge/versión-0.11.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
 **Español** · [English](README.en.md)
 
@@ -15,7 +15,8 @@ Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los me
 ### Filtros
 - **15 sistemas:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color y Atari Lynx. Solo muestra los que tienen juegos.
 - **Filtros propios:** 12 paletas para Game Boy, y color de pantalla, rejilla LCD, scanlines y televisor de tubo para los demás.
-- **Filtros de RetroArch:** encuentra los `.glslp` que tengas y marca los que agregues después. De los 625 de la [colección oficial](https://github.com/libretro/glsl-shaders) funcionan 529; el resto usa funciones que el chip de la consola no tiene.
+- **Filtros de RetroArch:** encuentra los `.glslp` y los `.glsl` sueltos que tengas, aunque sean caseros, y marca los que agregues después. De los 625 de la [colección oficial](https://github.com/libretro/glsl-shaders) funcionan 529; el resto usa funciones que el chip de la consola no tiene.
+- **Lo que ya tenías:** muestra el filtro que usaba cada consola y no lo cambia hasta que guardes otro.
 - **Velocidad:** mide los milisegundos de cada filtro y avisa si puede ir lento.
 - **Juegos verticales de arcade:** conservan su forma y el efecto sigue el giro de la imagen.
 - **Tamaño:** píxel perfecto, alto o ancho completo, o pantalla completa.
@@ -59,7 +60,9 @@ Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los me
 El filtro se aplica al abrir el siguiente juego.
 
 ## Agregar filtros
-Copia archivos `.glslp` con sus carpetas en `ports/filtros/extra`, o en la carpeta de shaders de RetroArch. Salen la próxima vez que abras la lista.
+Copia archivos `.glslp` con sus carpetas, o `.glsl` sueltos, en `ports/filtros/extra` o en la carpeta de shaders de RetroArch. Salen la próxima vez que abras la lista.
+
+Los `.slangp` y `.cgp` no sirven con el video `gl` de ArkOS; la app dice cuántos encontró.
 
 ## Desinstalar
 - **Filtros:** en la app, presiona SELECT en cada consola. Si ya tenías una configuración propia, se restaura. Después borra `ports/Filtros.sh` y `ports/filtros`.

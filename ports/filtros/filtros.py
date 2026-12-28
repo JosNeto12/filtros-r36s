@@ -181,27 +181,110 @@ def quitar(s):
 def externo(f):
     return {'shaders': '1', 'shader0': f, 'filter_linear0': 'false'} if f.endswith('.glsl') else leer_preset(f)
 
+def piezas(presets):
+    # Los .glsl que usa cada .glslp. Se recuerda para no volver a leer cientos de archivos en cada visita.
+    f = os.path.join(AQUI, 'piezas.json')
+    try:
+        antes = json.load(open(f))
+    except (OSError, ValueError):
+        antes = {}
+    ya = {}
+    for p in presets:
+        try:
+            e = os.stat(p)
+            m = [int(e.st_mtime), e.st_size]
+            if p in antes and antes[p][0] == m:
+                ya[p] = antes[p]
+                continue
+            t = open(p, errors='replace').read()
+            base = os.path.dirname(p)
+            ya[p] = [m, [os.path.normpath(os.path.join(base, x.replace('\\', '/'))) for x in re.findall(r'^\s*shader\d+\s*=\s*"?([^"\r\n]+?)"?\s*$', t, re.M)]]
+        except OSError:
+            pass
+    if ya != antes:
+        try:
+            with open(f + '.tmp', 'w') as x:
+                json.dump(ya, x)
+            os.replace(f + '.tmp', f)
+        except OSError:
+            pass
+    return {os.path.realpath(x) for v in ya.values() for x in v[1]}
+
 def buscar():
-    # Todos los filtros .glslp instalados, por carpeta. Se revisa cada vez, asi aparecen los que se agreguen.
+    # Todos los filtros instalados, por carpeta. Se revisa cada vez, asi aparecen los que se agreguen.
+    # Devuelve (filtros, cuantos hay en formatos que no sirven aqui)
     dirs = [(os.path.join(AQUI, 'extra'), 'extra')]
     for b in ras():
         dirs += [(ruta(cfg(b, 'video_shader_dir') or os.path.join(b, 'shaders')), ''), (os.path.join(b, 'shaders'), '')]
     dirs.append(('/usr/share/libretro/shaders', ''))
-    vis, r = set(), {}
+    vis, r, sueltos, otros, hechas = set(), {}, [], set(), set()
     for d, g in dirs:
         d = os.path.realpath(d)
+        if d in hechas:
+            continue
+        hechas.add(d)
         for p, sub, fs in os.walk(d):
             sub.sort()
             rel = os.path.relpath(p, d).replace('\\', '/')
             for f in sorted(fs, key=str.lower):
-                if f.lower().endswith('.glslp') or (g and rel == '.' and f.lower().endswith('.glsl')):
-                    k = re.sub(r'^shaders_glsl/', '', os.path.join('' if rel == '.' else rel, f))
-                    if k in vis or f.startswith(('filtros_r36s', 'pantalla_gb_r36s', 'retroarch.')):
-                        continue
+                e = f.lower().rsplit('.', 1)[-1]
+                if e not in ('glslp', 'glsl', 'slangp', 'cgp') or f.startswith(('filtros_r36s', 'pantalla_gb_r36s', 'retroarch.')):
+                    continue
+                k = re.sub(r'^shaders_glsl/', '', os.path.join('' if rel == '.' else rel, f))
+                if e in ('slangp', 'cgp'):
+                    otros.add(k)
+                elif k not in vis:
                     vis.add(k)
+                    if e == 'glsl':
+                        sueltos.append((k, os.path.join(p, f), g))
+                        continue
                     c = k.split('/')[0] if '/' in k else (g and '@extra' or '/')
                     r.setdefault(c, []).append((k.split('/', 1)[-1], os.path.join(p, f)))
-    return r
+    if sueltos:   # un .glsl que ningun .glslp usa es un filtro por si solo; los demas son piezas
+        usa = piezas([x for v in r.values() for _, x in v])
+        for k, x, g in sueltos:
+            # lo que esta en una subcarpeta shaders/ de una coleccion son piezas, aunque nadie las use
+            if os.path.realpath(x) not in usa and not (k.split('/')[0] in r and re.search(r'/(shaders|resources)/', k)):
+                r.setdefault('@extra' if g else '@sueltos', []).append((k, x))
+    return r, len(otros)
+
+def nombre(f):
+    # El filtro que hay dentro de un preset que guardo RetroArch
+    t = open(f, errors='replace').read()
+    m = re.search(r'^\s*#reference\s+"?([^"\r\n]+)', t, re.M) or re.search(r'^\s*shader0\s*=\s*"?([^"\r\n]+)', t, re.M)
+    return os.path.splitext(os.path.basename(m.group(1).strip().replace('\\', '/')))[0] if m else None
+
+def previo(s):
+    # El filtro que ya usaba esta consola, puesto desde RetroArch: (nombre, archivo). Mismo orden de prioridad que RetroArch.
+    for b in ras():
+        if cfg(b, 'video_shader_enable', 'true') != 'true':
+            continue
+        d = ruta(cfg(b, 'rgui_config_directory') or os.path.join(b, 'config'))
+        ns = nucleos(s, b)
+        for f in [os.path.join(d, n, c + '.glslp') for n in ns for c in s[2]] + [os.path.join(d, n, n + '.glslp') for n in ns] + [os.path.join(d, 'global.glslp')]:
+            try:
+                if os.path.isfile(f) and not nuestro(f) and nombre(f):
+                    return nombre(f), f
+            except OSError:
+                pass
+    return None
+
+def por_juego(s):
+    # Cuantos juegos tienen su propio filtro: RetroArch les da prioridad sobre el de la consola
+    js, n = set(), set()
+    for r in ROMS:
+        for c in s[2]:
+            try:
+                js |= {os.path.splitext(f)[0] for f in os.listdir(os.path.join(r, c))}
+            except OSError:
+                pass
+    for b in ras():
+        for d, _ in archivos(s, b):
+            try:
+                n |= {f[:-6] for f in os.listdir(d) if f.endswith('.glslp') and f[:-6] in js and f[:-6] not in s[2]}
+            except OSError:
+                pass
+    return len(n)
 
 def con_juegos(s):
     for r in ROMS:
@@ -449,7 +532,7 @@ class App:
             pass
         le = (opciones_es().get('Language') or 'es')[:2]
         s.id = d.get('idioma') if d.get('idioma') in [x[0] for x in IDIOMAS] else (le if le in [x[0] for x in IDIOMAS] else 'es')
-        s.ultimo, s.vistos = d.get('ultimo', 'gb'), d.get('vistos')
+        s.ultimo, s.vistos = d.get('ultimo', 'gb'), d.get('vistos') if d.get('v', 0) > 2 else None
         s.g = {x[0]: d['s'][x[0]] for x in SISTEMAS if valido(x, (d.get('s') or {}).get(x[0]))}
         viejo = os.path.join(os.path.dirname(AQUI), 'pantalla_gb', 'ajustes.json')
         if 's' not in d and os.path.exists(viejo):   # viene de "Pantalla Game Boy"
@@ -459,7 +542,7 @@ class App:
                     s.g['gb'] = a
             except (OSError, ValueError, TypeError):
                 pass
-        if s.g and d.get('v') != 2:   # lo guardado antes salia corrido a un lado
+        if s.g and d.get('v', 0) < 2:   # lo guardado antes salia corrido a un lado
             for x in SISTEMAS:
                 if x[0] in s.g:
                     try:
@@ -467,9 +550,18 @@ class App:
                     except (OSError, ValueError):
                         pass
         s.a = {x[0]: list(s.g.get(x[0]) or base(x)) for x in SISTEMAS}
+        s.mirados, s.dejado = {}, set()
+    def info(s):   # (filtro que ya tenia, juegos con filtro propio)
+        k = s.S[0]
+        if k not in s.mirados:
+            s.mirados[k] = (previo(s.S), por_juego(s.S))
+        return s.mirados[k]
+    @property
+    def ya(s):   # se esta mostrando el filtro que ya tenia, sin tocarlo
+        return None if s.S[0] in s.g or s.S[0] in s.dejado else s.info()[0]
     def anotar(s):
         with open(AJUSTES + '.tmp', 'w') as f:
-            json.dump({'v': 2, 'idioma': s.id, 'ultimo': s.S[0], 's': s.g, 'vistos': s.vistos}, f)
+            json.dump({'v': 3, 'idioma': s.id, 'ultimo': s.S[0], 's': s.g, 'vistos': s.vistos}, f)
         os.replace(AJUSTES + '.tmp', AJUSTES)
         os.sync()
     @property
@@ -480,7 +572,7 @@ class App:
     # --- filtro que se esta viendo
     def cargar(s):
         a = s.A
-        ext = s.lista['ver'] if s.lista and s.lista.get('ver') else a[5]
+        ext = s.lista['ver'] if s.lista and s.lista.get('ver') else a[5] or (s.ya and s.ya[1]) or ''
         k = ext or (s.S[0],) + tuple(a[:4])
         t = tamanos(s.S, s.esc)[a[4]][2]
         k = (k, t, s.S[0], vertical(s.S, s.esc))
@@ -517,6 +609,8 @@ class App:
     # --- dibujo
     def filas(s):
         a, S = s.A, s.S
+        if s.ya:
+            return [('filtro', s.ya[0]), ('idioma', dict(IDIOMAS)[s.id])]
         r = [('filtro', s.t('propio') if not a[5] else os.path.splitext(os.path.basename(a[5]))[0])]
         if not a[5]:
             r += [('color', s.t('%s%d' % (('p', a[0]) if S[5] == 'gb' and a[0] else ('c', S[6][0][a[0]])))), ('efecto', s.t('e%d' % S[6][1][a[1]])), ('fuerza', s.t('f%d' % a[2])),
@@ -528,7 +622,7 @@ class App:
             return s.t('nopre') % s.error, s.E['ojo']
         if s.f and s.ms is not None:
             n = len(s.f.pases)
-            t = s.t('ms') % ('%.1f' % s.ms) + (' (%s)' % (s.t('pases') % n if n > 1 else s.t('pase')) if s.A[5] or (s.lista and s.lista.get('ver')) else '')
+            t = s.t('ms') % ('%.1f' % s.ms) + (' (%s)' % (s.t('pases') % n if n > 1 else s.t('pase')) if s.A[5] or s.ya or (s.lista and s.lista.get('ver')) else '')
             return (t + ' - ' + s.t('lento'), s.E['ojo']) if s.ms > 9 else (t, s.E['suave'])
         return s.t('cargando'), s.E['suave']
     def pintar(s):
@@ -572,6 +666,10 @@ class App:
         av = s.aviso or (s.t('guardado') if g == a else s.t('nada') if not g and a == base(s.S) else s.t('sin'))
         if not s.aviso and s.S[0] == 'gbc' and s.corrige and not a[5] and s.S[6][0][a[0]] in (2, 4):
             av, ok = s.t('corrige'), False
+        if not s.aviso and s.ya:
+            av, ok = s.t('previo'), True
+        elif g == a and s.info()[1]:
+            av = s.t('guardado') + '. ' + s.t('porjuego') % s.info()[1]
         P.texto(34, 427, P.cabe(av, 'p', 330), 'p', E['bien'] if ok else E['ojo'])
         t, c = s.estado()
         P.texto(606, 427, P.cabe(t, 'p', 570 - P.ancho(P.cabe(av, 'p', 330), 'p')), 'p', c, 'd')
@@ -597,11 +695,13 @@ class App:
         if L.get('ver'):
             t, c = s.estado()
             P.texto(34, 427, P.cabe(t, 'p', 570), 'p', c)
+        elif s.otros:
+            P.texto(34, 427, P.cabe(s.t('otros') % s.otros, 'p', 570), 'p', E['suave'])
         P.texto(320, 447, s.t('pielista'), 'p', E['suave'], 'c')
     # --- lista de filtros
     def abrir(s, cat=None):
         if cat is None:
-            s.todo = buscar()
+            s.todo, s.otros = buscar()
             rutas = sorted({r for v in s.todo.values() for _, r in v})
             if s.vistos is None:
                 s.vistos = rutas
@@ -611,8 +711,8 @@ class App:
             it = [(s.t('propio'), '', '')]
             if s.nuevos:
                 it.append((s.t('nuevos'), '@nuevos', str(len(s.nuevos))))
-            for c in sorted(s.todo, key=lambda c: (c != '@extra', c == '/', c.lower())):
-                it.append((s.t('extra') if c == '@extra' else c, c, str(len(s.todo[c]))))
+            for c in sorted(s.todo, key=lambda c: (c != '@extra', c in ('/', '@sueltos'), c.lower())):
+                it.append(({'@extra': s.t('extra'), '@sueltos': s.t('sueltos')}.get(c, c), c, str(len(s.todo[c]))))
             s.lista = {'nivel': 0, 'items': it, 'pos': next((k for k, x in enumerate(it) if x[1] == getattr(s, 'cat', None)), 0), 'titulo': s.t('hay') % len(rutas) if rutas else s.t('cero')}
         else:
             s.cat = cat
@@ -645,10 +745,12 @@ class App:
                 it = L['items'][L['pos']]
                 if L['nivel']:
                     a[5], s.lista = it[1], None
+                    s.dejado.add(s.S[0])
                 elif it[1]:
                     s.abrir(it[1])
                 else:
                     a[5], s.lista = '', None
+                    s.dejado.add(s.S[0])
             s.fila = 0 if not s.lista else s.fila
             return True
         if b == 'b':
@@ -657,6 +759,8 @@ class App:
             s.i = (s.i + (1 if b == 'r1' else -1)) % len(s.sis)
         elif b in ('up', 'down'):
             s.fila += 1 if b == 'down' else -1
+        elif b == 'start' and s.ya:
+            s.aviso = s.t('previo')
         elif b == 'start':
             try:
                 guardar(s.S, a)
@@ -670,7 +774,9 @@ class App:
             s.g.pop(s.S[0], None)
             s.a[s.S[0]] = base(s.S)
             s.anotar()
-            s.aviso = s.t('okq')
+            s.mirados.pop(s.S[0], None)
+            s.dejado.discard(s.S[0])
+            s.aviso = s.t('vuelve') % s.ya[0] if s.ya else s.t('okq')
         elif b in ('left', 'right', 'a'):
             n, d = s.filas()[s.fila][0], -1 if b == 'left' else 1
             if n == 'filtro':
@@ -692,7 +798,7 @@ class App:
         pint, sig = True, 0
         while True:
             if pint:
-                ext = s.A[5] or (s.lista and s.lista.get('ver'))
+                ext = s.A[5] or s.ya or (s.lista and s.lista.get('ver'))
                 if ext and not guion and not PRUEBA:   # no cargar cada filtro mientras se pasa rapido por la lista
                     sig = time.time() + .3
                 else:

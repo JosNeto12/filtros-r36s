@@ -5,6 +5,7 @@ ports/filtros/ajustes.json
 ports/filtros/error.txt
 ports/filtros/salida.txt
 ports/filtros/probando.txt
+ports/filtros/piezas.json
 ports/filtros/extra/*
 !ports/filtros/extra/LEEME.txt
 arte/hoja.png

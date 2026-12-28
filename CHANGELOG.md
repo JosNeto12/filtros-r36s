@@ -2,6 +2,13 @@
 
 La versión está en `ports/filtros/VERSION`. Se usa `mayor.menor.arreglo`.
 
+## 0.11.0 (28 dic 2026) · beta
+
+- Muestra el filtro que ya usaba cada consola, con vista previa, y no lo toca hasta que guardes otro. Al quitar, dice a cuál vuelve.
+- Detecta los `.glsl` sueltos, que no tienen un `.glslp`. Las piezas de otros filtros no salen en la lista.
+- Avisa cuántos filtros son de un formato que la consola no usa (`.slangp` y `.cgp`).
+- Avisa si algunos juegos tienen su propio filtro, porque RetroArch les da prioridad.
+
 ## 0.10.0 (28 dic 2026) · beta
 
 - Nuevo: Neo Geo (y Neo Geo CD) y Arcade (FBNeo, CPS 1, 2 y 3, MAME), con sus escenas. Ya son 15 sistemas.
