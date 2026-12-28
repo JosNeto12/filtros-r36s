@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+# lo que la app escribe en la consola
+ports/filtros/ajustes.json
+ports/filtros/error.txt
+ports/filtros/salida.txt
+ports/filtros/probando.txt
+ports/filtros/extra/*
+!ports/filtros/extra/LEEME.txt
+arte/hoja.png
+pruebas/juego
+Filtros_R36S*.zip

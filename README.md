@@ -1,0 +1,89 @@
+# Filtros R36S
+
+[![versión](https://img.shields.io/badge/versión-0.9.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+
+**Español** · [English](README.en.md)
+
+Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los menús de RetroArch. Incluye una barra de volumen y brillo, y un menú para el botón de encendido.
+
+![Pantalla de inicio](docs/inicio.png) ![Filtros de Super Nintendo](docs/filtros.png)
+
+> **Beta.** Está probado en PC (RetroArch 1.18 y 1.22) y en una máquina virtual, pero todavía no en suficientes consolas. Respalda tu micro SD antes de instalar.
+
+## Qué hace
+
+### Filtros
+- **13 sistemas:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color y Atari Lynx. Solo muestra los que tienen juegos.
+- **Filtros propios:** 12 paletas para Game Boy, y color de pantalla, rejilla LCD, scanlines y televisor de tubo para los demás.
+- **Filtros de RetroArch:** encuentra los `.glslp` que tengas y marca los que agregues después. De los 625 de la [colección oficial](https://github.com/libretro/glsl-shaders) funcionan 529; el resto usa funciones que el chip de la consola no tiene.
+- **Velocidad:** mide los milisegundos de cada filtro y avisa si puede ir lento.
+- **Tamaño:** píxel perfecto, alto o ancho completo, o pantalla completa.
+
+![Lista de filtros](docs/lista.png) ![Game Boy](docs/gameboy.png)
+
+### Extras (opcionales)
+- **Barra de volumen y brillo** encima del juego, sin tocar el emulador.
+- **Botón de encendido:** un toque deja la consola en reposo; mantenerlo 2 segundos pausa el juego y abre un menú con Reposo, Apagar y Cancelar.
+
+![Barra de volumen](docs/barra.png) ![Menú de encendido](docs/apagado.png)
+
+<sub>Las dos últimas imágenes son montajes hechos con los gráficos reales.</sub>
+
+## Requisitos
+- R36S o clon con **ArkOS** o un derivado, y pantalla de 640×480.
+- RetroArch con `video_driver = "gl"`, que es lo normal en ArkOS.
+- Para los extras: **kernel 5.6 o más nuevo**. Con uno anterior, el volumen sale como mensaje de texto y el menú de encendido no se abre. Puedes verlo con `uname -r`.
+
+## Instalación
+1. Descarga el zip de [Releases](../../releases).
+2. Copia `ports` y `tools` a la partición de juegos de la micro SD y acepta combinar.
+3. En la consola, abre **Ports > Filtros**.
+4. Si quieres los extras, abre una vez **Ports > Instalar barra de volumen** y reinicia. También instala el menú de encendido.
+
+## Controles
+
+| Botón | Acción |
+|---|---|
+| L1 / R1 | Cambiar de consola |
+| Cruceta | Moverse y cambiar valores |
+| A | Abrir la lista de filtros |
+| X | Ocultar el panel |
+| Y | Cambiar de escena |
+| START | Guardar |
+| SELECT | Quitar el filtro de esa consola |
+| B | Salir |
+
+El filtro se aplica al abrir el siguiente juego.
+
+## Agregar filtros
+Copia archivos `.glslp` con sus carpetas en `ports/filtros/extra`, o en la carpeta de shaders de RetroArch. Salen la próxima vez que abras la lista.
+
+## Desinstalar
+- **Filtros:** en la app, presiona SELECT en cada consola. Si ya tenías una configuración propia, se restaura. Después borra `ports/Filtros.sh` y `ports/filtros`.
+- **Extras:** abre **Opciones > Tools > R36S > Quitar mejoras** y reinicia.
+
+## Si algo falla
+Abre un *issue* con tu modelo, el sistema que usas y estos archivos, si existen:
+- `ports/filtros/error.txt` y `ports/filtros/salida.txt`
+- `tools/R36S/barra_log.txt` y `tools/R36S/mejoras_log.txt`
+
+Revísalos antes de publicarlos.
+
+## Cómo funciona
+- **Filtros:** la app está en Python con SDL2 y OpenGL ES, sin instalar nada más. Guarda un preset y un ajuste por carpeta de juegos en la configuración de RetroArch, y antes respalda los que ya tuvieras como `.antes`.
+- **Barra y menú:** se dibujan en una capa aparte de la pantalla (DRM), usando un momento la conexión del programa que está al frente.
+- **Botón:** el servicio lo toma en exclusiva. Si el servicio se cierra, el sistema lo recupera.
+
+| Carpeta | Contenido |
+|---|---|
+| `ports`, `tools` | Lo que se copia a la consola |
+| `arte` | Programas que generan las escenas, los íconos y la fuente |
+| `pruebas` | Pruebas para PC |
+
+## Traducir
+Los textos de la app están en `ports/filtros/textos.py`. Agrega tu idioma a `IDIOMAS` y una columna en cada texto. Si usa letras nuevas, agrégalas en `arte/escenas.py` y vuelve a generarlo.
+
+## Licencia
+Código y dibujos: [MIT](LICENSE). Fuente Outfit: [SIL OFL 1.1](arte/fuentes/OFL.txt). No incluye juegos, BIOS ni filtros de otros autores. Los nombres de consolas pertenecen a sus dueños y este proyecto no está afiliado con ellos.
+
+Hecho por [JosNeto12](https://github.com/JosNeto12) con ayuda de Claude.

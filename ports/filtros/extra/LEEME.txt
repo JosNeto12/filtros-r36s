@@ -1,0 +1,2 @@
+Copia aqui filtros de RetroArch (.glslp o .glsl, con sus carpetas). Aparecen solos en la app.
+Put RetroArch filters here (.glslp or .glsl, keep their folders). They show up in the app.

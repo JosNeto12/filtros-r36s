@@ -1,0 +1,726 @@
+#!/usr/bin/env python3
+# Filtros: elige como se ve cada consola en RetroArch, con vista previa real.
+import time
+INICIO = time.time()
+import ctypes as C, glob, json, os, re, shutil, sys, zipfile
+import zlib
+import xml.etree.ElementTree as ET
+from motor import Filtro, NoSePuede, leer_preset, png
+from tema import CASA, estilo, opciones_es
+from textos import IDIOMAS, T
+AQUI = os.path.dirname(os.path.abspath(__file__))
+ROMS = os.environ.get('PRUEBA_ROMS', '/roms:/roms2').split(':')
+PRUEBA = 'PRUEBA_CASA' in os.environ
+AJUSTES = os.path.join(AQUI, 'ajustes.json')
+try:
+    VERSION = 'v' + open(os.path.join(AQUI, 'VERSION')).read().strip()
+except OSError:
+    VERSION = ''
+MARCAS = ('FILTROS_R36S', 'PANTALLA_GB_R36S')
+
+def h(*t): return [tuple(int(x[i:i + 2], 16) / 255.0 for i in (0, 2, 4)) for x in t]
+PALETAS = [None,   # de oscuro a claro
+    h('000000', '555555', 'AAAAAA', 'FFFFFF'), h('0F380F', '306230', '8BAC0F', '9BBC0F'), h('1E3A1E', '3F6B3F', '86A86B', 'C8D8A0'), h('1B1D18', '565B4C', '9BA08B', 'C9CDB8'),
+    h('00301F', '006B4F', '00A884', '2FE0B0'), h('2B1E17', '7A5C46', 'C9A882', 'FFF4DC'), h('1C0E00', '6E3B00', 'D08000', 'FFC040'), h('08182E', '2B5580', '7FB2D9', 'E8F6FF'),
+    h('140000', '5C0808', 'B81818', 'FF4A3A'), h('180C2C', '53357F', 'A07CCB', 'F0E2FF'), h('3A1026', '8C3A63', 'E08BB0', 'FFE4EE'), h('E6E6E6', '9C9C9C', '4C4C4C', '101010')]
+FUERZAS = (0.35, 0.6, 0.85)
+GBN = ['Gambatte', 'mGBA', 'SameBoy', 'DoubleCherryGB', 'TGB Dual', 'VBA-M', 'Gearboy']
+SEGA = ['Genesis Plus GX', 'Genesis Plus GX Wide', 'Genesis Plus GX EX', 'PicoDrive', 'Gearsystem', 'SMS Plus GX']
+TV = ([0, 7, 8, 6, 9, 10], [0, 1, 5, 6, 7])
+def LCD(*c): return (list(c), [0, 4, 3, 2, 1])
+# clave, nombre, carpetas, ancho, alto, tipo, (colores, efectos), nucleos
+SISTEMAS = [
+    ('gb', 'Game Boy', ['gb'], 160, 144, 'gb', (list(range(13)), [0, 1, 2, 3]), GBN),
+    ('gbc', 'Game Boy Color', ['gbc'], 160, 144, 'lcd', LCD(0, 2, 4, 6, 9), GBN),
+    ('gba', 'Game Boy Advance', ['gba'], 240, 160, 'lcd', LCD(0, 3, 4, 6, 9), ['mGBA', 'gpSP', 'VBA Next', 'VBA-M']),
+    ('nes', 'NES / Famicom', ['nes', 'famicom', 'fds'], 256, 240, 'tv', TV, ['Nestopia', 'FCEUmm', 'QuickNES', 'Mesen']),
+    ('snes', 'Super Nintendo', ['snes', 'sfc', 'snes-hacks', 'satellaview', 'sufami'], 256, 224, 'tv', TV, ['Snes9x', 'Snes9x 2010', 'Snes9x 2005', 'Snes9x 2005 Plus', 'Snes9x 2002', 'ChimeraSNES', 'Beetle Supafaust', 'bsnes']),
+    ('md', 'Mega Drive / Genesis', ['megadrive', 'genesis', 'segacd', 'sega32x'], 320, 224, 'tv', TV, SEGA),
+    ('gg', 'Game Gear', ['gamegear'], 160, 144, 'lcd', LCD(0, 5, 2, 6, 9), SEGA),
+    ('ms', 'Master System', ['mastersystem'], 256, 192, 'tv', TV, SEGA),
+    ('psx', 'PlayStation', ['psx'], 320, 240, 'tv', TV, ['PCSX-ReARMed', 'SwanStation', 'DuckStation', 'Beetle PSX']),
+    ('pce', 'PC Engine', ['pcengine', 'pcenginecd', 'turbografx', 'turbografxcd', 'supergrafx'], 256, 224, 'tv', TV, ['Beetle PCE Fast', 'Beetle PCE', 'Beetle SuperGrafx']),
+    ('ngpc', 'Neo Geo Pocket Color', ['ngpc', 'ngp'], 160, 152, 'lcd', LCD(0, 5, 2, 6, 9), ['Beetle NeoPop', 'RACE']),
+    ('wsc', 'WonderSwan Color', ['wonderswancolor', 'wonderswan'], 224, 144, 'lcd', LCD(0, 5, 2, 6, 9), ['Beetle WonderSwan']),
+    ('lynx', 'Atari Lynx', ['atarilynx'], 160, 102, 'lcd', LCD(0, 5, 2, 6, 9), ['Handy', 'Beetle Lynx']),
+]
+
+def tamanos(s):
+    w, al = s[3], s[4]
+    k = min(640 // w, 480 // al)
+    r = [('t1', k, w * k, al * k)]
+    if s[5] != 'tv':
+        a = int(round(480.0 * w / al))
+        r.append(('t2', 0, a, 480) if a <= 640 else ('t3', 0, 640, int(round(640.0 * al / w))))
+    r.append(('t4', 0, 640, 480))
+    q = []
+    for t in r:
+        if t[2:] not in [x[2:] for x in q]:
+            q.append(t)
+    return [(n, k, ((640 - a) // 2, (480 - b) // 2, a, b)) for n, k, a, b in q] if len(q) > 1 else [('t4', 0, (0, 0, 640, 480))]
+
+def base(s):   # color, efecto, intensidad, sombra/suavizado, tamano, filtro externo
+    t = len(tamanos(s)) - 1
+    return [1 if s[0] == 'gb' else 0, 0, 1, 0, t if s[5] == 'tv' else (1 if s[0] in ('gba', 'wsc', 'lynx') and t > 1 else 0), '']
+
+def valido(s, a):
+    lim = (len(s[6][0]), len(s[6][1]), 3, 2, len(tamanos(s)))
+    return isinstance(a, list) and len(a) == 6 and all(isinstance(v, int) and 0 <= v < lim[i] for i, v in enumerate(a[:5])) and isinstance(a[5], str)
+
+def filtro(s, a):
+    t = open(os.path.join(AQUI, 'propio.glsl')).read()
+    pal = PALETAS[a[0]] if s[5] == 'gb' else None
+    v = {'COLOR': (1 if pal else 0) if s[5] == 'gb' else s[6][0][a[0]], 'EFECTO': s[6][1][a[1]], 'FUERZA': '%.3f' % FUERZAS[a[2]],
+         'SOMBRA': a[3] if s[5] == 'gb' else 0, 'SUAVE': 0 if s[5] == 'gb' else a[3]}
+    for i in range(4):
+        v['T%d' % i] = ', '.join('%.5f' % x for x in (pal or PALETAS[1])[i])
+    for k, x in v.items():
+        t = t.replace('__%s__' % k, str(x))
+    return t
+
+# ---------------------------------------------------------------- archivos de RetroArch
+def ras():
+    return [b for b in (os.path.join(CASA, '.config', r) for r in ('retroarch', 'retroarch32')) if os.path.isdir(b)]
+
+def cfg(b, clave, si_no=''):
+    try:
+        m = re.search(r'^%s\s*=\s*"([^"]*)"' % clave, open(os.path.join(b, 'retroarch.cfg'), errors='replace').read(), re.M)
+        return m.group(1) if m else si_no
+    except OSError:
+        return si_no
+
+def ruta(t):
+    return os.path.join(CASA, t[2:]) if t.startswith('~/') else t
+
+def nucleos(s, b):
+    # Los conocidos, mas los que la consola tenga puestos para ese sistema
+    n = list(s[7])
+    try:
+        for e in ET.parse(os.environ.get('PRUEBA_ES', '/etc/emulationstation/es_systems.cfg')).getroot().iter('system'):
+            if os.path.basename((e.findtext('path') or '').rstrip('/')) in s[2]:
+                for c in e.iter('core'):
+                    f = os.path.join(b, 'cores', (c.text or '').strip() + '_libretro.info')
+                    if os.path.isfile(f):
+                        m = re.search(r'^corename\s*=\s*"([^"]+)"', open(f, errors='replace').read(), re.M)
+                        if m and m.group(1) not in n:
+                            n.append(m.group(1))
+    except (OSError, ET.ParseError):
+        pass
+    return n
+
+def nuestro(f):
+    try:
+        t = open(f, errors='replace').read(400)
+        return any(m in t for m in MARCAS)
+    except OSError:
+        return False
+
+def escribir(f, txt):
+    if os.path.exists(f) and not nuestro(f) and not os.path.exists(f + '.antes'):
+        shutil.copy2(f, f + '.antes')
+    with open(f + '.tmp', 'w') as x:
+        x.write(txt)
+    os.replace(f + '.tmp', f)
+
+def archivos(s, b):
+    d = ruta(cfg(b, 'rgui_config_directory') or os.path.join(b, 'config'))
+    return [(os.path.join(d, n), c) for n in nucleos(s, b) for c in s[2]]
+
+def guardar(s, a):
+    # Sin coordenadas fijas: cada version de RetroArch las centra distinto. Con estas opciones centra el solo.
+    n = tamanos(s)[a[4]][0]
+    lugar = ''.join('%s = "%s"\n' % kv for kv in (('aspect_ratio_index', 0 if n == 't4' else 21), ('video_scale_integer', 'true' if n == 't1' else 'false'), ('video_scale_integer_axis', 0),
+        ('video_scale_integer_scaling', 0), ('video_scale_integer_overscale', 'false'), ('video_viewport_bias_x', '0.500000'), ('video_viewport_bias_y', '0.500000')))
+    for b in ras():
+        if a[5]:
+            d = externo(a[5])
+            pre = '\n'.join('%s = "%s"' % kv for kv in d.items())
+        else:
+            sh = os.path.join(b, 'shaders', 'filtros_r36s_%s.glsl' % s[0])
+            os.makedirs(os.path.dirname(sh), exist_ok=True)
+            escribir(sh, filtro(s, a))
+            pre = 'shaders = "1"\nshader0 = "%s"\nfilter_linear0 = "true"\nwrap_mode0 = "clamp_to_edge"' % sh
+        for d, c in archivos(s, b):
+            os.makedirs(d, exist_ok=True)
+            escribir(os.path.join(d, c + '.glslp'), '# FILTROS_R36S\n%s\n' % pre)
+            escribir(os.path.join(d, c + '.cfg'), '# FILTROS_R36S\n%svideo_shader_enable = "true"\n' % lugar)
+
+def quitar(s):
+    for b in ras():
+        fs = [os.path.join(b, 'shaders', 'filtros_r36s_%s.glsl' % s[0])] + ([os.path.join(b, 'shaders', 'pantalla_gb_r36s.glsl')] if s[0] == 'gb' else [])
+        for d, c in archivos(s, b):
+            fs += [os.path.join(d, c + '.glslp'), os.path.join(d, c + '.cfg')]
+        for f in fs:
+            if nuestro(f):
+                os.remove(f)
+                if os.path.exists(f + '.antes'):
+                    os.replace(f + '.antes', f)
+
+def externo(f):
+    return {'shaders': '1', 'shader0': f, 'filter_linear0': 'false'} if f.endswith('.glsl') else leer_preset(f)
+
+def buscar():
+    # Todos los filtros .glslp instalados, por carpeta. Se revisa cada vez, asi aparecen los que se agreguen.
+    dirs = [(os.path.join(AQUI, 'extra'), 'extra')]
+    for b in ras():
+        dirs += [(ruta(cfg(b, 'video_shader_dir') or os.path.join(b, 'shaders')), ''), (os.path.join(b, 'shaders'), '')]
+    dirs.append(('/usr/share/libretro/shaders', ''))
+    vis, r = set(), {}
+    for d, g in dirs:
+        d = os.path.realpath(d)
+        for p, sub, fs in os.walk(d):
+            sub.sort()
+            rel = os.path.relpath(p, d).replace('\\', '/')
+            for f in sorted(fs, key=str.lower):
+                if f.lower().endswith('.glslp') or (g and rel == '.' and f.lower().endswith('.glsl')):
+                    k = re.sub(r'^shaders_glsl/', '', os.path.join('' if rel == '.' else rel, f))
+                    if k in vis or f.startswith(('filtros_r36s', 'pantalla_gb_r36s', 'retroarch.')):
+                        continue
+                    vis.add(k)
+                    c = k.split('/')[0] if '/' in k else (g and '@extra' or '/')
+                    r.setdefault(c, []).append((k.split('/', 1)[-1], os.path.join(p, f)))
+    return r
+
+def con_juegos(s):
+    for r in ROMS:
+        for c in s[2]:
+            try:
+                for f in os.scandir(os.path.join(r, c)):
+                    if f.is_file() and not f.name.lower().endswith(('.xml', '.txt', '.old', '.tmp', '.srm', '.state', '.jpg', '.png', '.nv', '.sav', '.cfg')):
+                        return True
+            except OSError:
+                pass
+    return False
+
+# ---------------------------------------------------------------- pantalla
+class Superficie(C.Structure):
+    _fields_ = [('flags', C.c_uint32), ('format', C.c_void_p), ('w', C.c_int), ('h', C.c_int), ('pitch', C.c_int), ('pixels', C.c_void_p)]
+
+class Pantalla:
+    def __init__(s):
+        s.S = S = C.CDLL('libSDL2-2.0.so.0')
+        for n in ('SDL_CreateWindow', 'SDL_GL_CreateContext', 'SDL_GL_GetProcAddress', 'SDL_JoystickOpen', 'SDL_ConvertSurfaceFormat'):
+            getattr(S, n).restype = C.c_void_p
+        S.SDL_GetError.restype = S.SDL_JoystickNameForIndex.restype = C.c_char_p
+        S.SDL_GL_CreateContext.argtypes = S.SDL_GL_SwapWindow.argtypes = S.SDL_DestroyWindow.argtypes = [C.c_void_p]
+        S.SDL_GL_GetProcAddress.argtypes = [C.c_char_p]
+        if S.SDL_Init(0x20 | 0x200) != 0:
+            raise RuntimeError('SDL: ' + S.SDL_GetError().decode())
+        s.ctx = None
+        for ver in (3, 2):   # OpenGL ES 3 si se puede; si no, 2
+            for k, v in ((21, 4), (17, ver), (18, 0), (5, 1)):
+                S.SDL_GL_SetAttribute(k, v)
+            s.w = S.SDL_CreateWindow(b'Filtros', 0, 0, 640, 480, 2 | (0 if PRUEBA else 0x1001))
+            s.ctx = S.SDL_GL_CreateContext(s.w) if s.w else None
+            if s.ctx:
+                break
+            if s.w:
+                S.SDL_DestroyWindow(s.w)
+        if not s.ctx:
+            raise RuntimeError('Pantalla: ' + S.SDL_GetError().decode())
+        S.SDL_ShowCursor(0)
+        an, al = C.c_int(), C.c_int()
+        S.SDL_GL_GetDrawableSize(C.c_void_p(s.w), C.byref(an), C.byref(al))
+        s.an, s.al = an.value or 640, al.value or 480
+        s.fn = {}
+        s.ui = s.programa('attribute vec4 a; attribute vec4 c; varying vec2 t; varying vec4 k; void main(){ gl_Position=vec4(a.x/320.0-1.0,1.0-a.y/240.0,0.0,1.0); t=a.zw; k=c; }',
+                          'precision mediump float; varying vec2 t; varying vec4 k; uniform sampler2D T; void main(){ gl_FragColor=vec4(k.rgb,k.a*(t.x<0.0?1.0:texture2D(T,t).a)); }', ('a', 'c'))
+        s.ui_img = s.programa('attribute vec4 a; attribute vec4 c; varying vec2 t; void main(){ gl_Position=vec4(a.x/320.0-1.0,1.0-a.y/240.0,0.0,1.0+c.a*0.0); t=a.zw; }',
+                              'precision mediump float; varying vec2 t; uniform sampler2D T; void main(){ gl_FragColor=vec4(texture2D(T,t).rgb,1.0); }', ('a', 'c'))
+        s.fuente = json.load(open(os.path.join(AQUI, 'fuente.json')))
+        s.tf = s.textura(open(os.path.join(AQUI, 'fuente.bin'), 'rb').read(), 512, s.fuente['alto'], 0x1906, 0x2601)
+        s.zip, s.tex = zipfile.ZipFile(os.path.join(AQUI, 'escenas.zip')), {}
+    def gl(s, n, *a):
+        f = s.fn.get(n)
+        if f is None:
+            d = s.S.SDL_GL_GetProcAddress(n.encode())
+            if not d:
+                raise RuntimeError('Falta ' + n)
+            f = s.fn[n] = C.CFUNCTYPE(C.c_int)(d)
+            f.argtypes = None
+        return f(*a)
+    def programa(s, v, f, at=()):
+        p = s.gl('glCreateProgram')
+        for tipo, src in ((0x8B31, v), (0x8B30, f)):
+            o = s.gl('glCreateShader', tipo)
+            b = C.c_char_p(src.encode('ascii', 'replace'))
+            s.gl('glShaderSource', o, 1, C.byref(b), None)
+            s.gl('glCompileShader', o)
+            ok = C.c_int()
+            s.gl('glGetShaderiv', o, 0x8B81, C.byref(ok))
+            if not ok.value:
+                m = C.create_string_buffer(2000)
+                s.gl('glGetShaderInfoLog', o, 2000, None, m)
+                s.gl('glDeleteProgram', p)
+                raise NoSePuede('GLSL: ' + m.value.decode(errors='replace')[:300])
+            s.gl('glAttachShader', p, o)
+            s.gl('glDeleteShader', o)
+        for i, n in enumerate(at):
+            s.gl('glBindAttribLocation', p, i, n.encode())
+        s.gl('glLinkProgram', p)
+        ok = C.c_int()
+        s.gl('glGetProgramiv', p, 0x8B82, C.byref(ok))
+        if not ok.value:
+            s.gl('glDeleteProgram', p)
+            raise NoSePuede('GLSL: no enlaza')
+        return p
+    def textura(s, d, w, al, fmt, filtro, wrap=''):
+        t = C.c_uint()
+        s.gl('glGenTextures', 1, C.byref(t))
+        s.gl('glBindTexture', 0xDE1, t)
+        s.gl('glPixelStorei', 0xCF5, 1)
+        s.gl('glTexImage2D', 0xDE1, 0, fmt, w, al, 0, fmt, 0x1401, d)
+        q = {'repeat': 0x2901, 'mirrored_repeat': 0x8370}.get(wrap, 0x812F)
+        for k, v in ((0x2801, filtro), (0x2800, filtro), (0x2802, q), (0x2803, q)):
+            s.gl('glTexParameteri', 0xDE1, k, v)
+        return t
+    def imagen(s, f):
+        if not os.path.isfile(f):
+            raise NoSePuede('falta ' + os.path.basename(f))
+        try:
+            I = C.CDLL('libSDL2_image-2.0.so.0')
+        except OSError:
+            return png(f)
+        I.IMG_Load.restype = C.c_void_p
+        p = I.IMG_Load(f.encode())
+        if not p:
+            raise NoSePuede('imagen')
+        q = s.S.SDL_ConvertSurfaceFormat(C.c_void_p(p), C.c_uint32(0x16762004), 0)
+        s.S.SDL_FreeSurface(C.c_void_p(p))
+        if not q:
+            raise NoSePuede('imagen')
+        x = C.cast(q, C.POINTER(Superficie)).contents
+        d = b''.join(C.string_at(x.pixels + y * x.pitch, x.w * 4) for y in range(x.h))
+        r = (x.w, x.h, d)
+        s.S.SDL_FreeSurface(C.c_void_p(q))
+        return r
+    def escena(s, sis, n):
+        k = '%s_%d' % (sis[0], n)
+        if k not in s.tex:
+            s.tex[k] = s.textura(s.zip.read(k), sis[3], sis[4], 0x1907, 0x2601)
+        return s.tex[k]
+    def dibujar(s, datos, comp, modo):
+        paso = comp * 2
+        arr = (C.c_float * len(datos))(*datos)
+        b = C.addressof(arr)
+        for i in (0, 1):
+            s.gl('glEnableVertexAttribArray', i)
+            s.gl('glVertexAttribPointer', i, comp, 0x1406, 0, paso * 4, C.c_void_p(b + i * comp * 4))
+        s.gl('glDrawArrays', modo, 0, len(datos) // paso)
+        for i in (0, 1):
+            s.gl('glDisableVertexAttribArray', i)
+    def caja(s, x, y, w, al, c, uv=(-1, -1, -1, -1)):
+        u0, v0, u1, v1 = uv
+        for px, py, u, v in ((x, y, u0, v0), (x + w, y, u1, v0), (x, y + al, u0, v1), (x + w, y, u1, v0), (x + w, y + al, u1, v1), (x, y + al, u0, v1)):
+            s.lote += [px, py, u, v] + list(c)
+    def redonda(s, x, y, w, al, r, c):
+        s.caja(x + r, y, w - 2 * r, al, c)
+        s.caja(x, y + r, r, al - 2 * r, c)
+        s.caja(x + w - r, y + r, r, al - 2 * r, c)
+        d, H = s.fuente['disco'], float(s.fuente['alto'])
+        u, v, t = d[0] / 512.0, d[1] / H, d[2]
+        mu, mv = t / 2 / 512.0, t / 2 / H
+        for i, (px, py) in enumerate(((x, y), (x + w - r, y), (x, y + al - r), (x + w - r, y + al - r))):
+            a, b = u + mu * (i % 2), v + mv * (i // 2)
+            s.caja(px, py, r, r, c, (a, b, a + mu, b + mv))
+    def ancho(s, t, tam):
+        g = s.fuente[tam]
+        return sum(g.get(ch, g['?'])[4] for ch in t)
+    def cabe(s, t, tam, w):
+        while s.ancho(t, tam) > w and len(t) > 4:
+            t = t[:-4] + '...'
+        return t
+    def texto(s, x, y, t, tam, c, al='i'):
+        g, H = s.fuente[tam], float(s.fuente['alto'])
+        x -= {'i': 0, 'c': s.ancho(t, tam) / 2.0, 'd': s.ancho(t, tam)}[al]
+        for ch in t:
+            u, v, w, a, av = g.get(ch, g['?'])
+            if w:
+                s.caja(round(x), y, w, a, c, (u / 512.0, v / H, (u + w) / 512.0, (v + a) / H))
+            x += av
+    def volcar(s, tex=None, prog=None):
+        s.gl('glViewport', 0, 0, s.an, s.al)
+        s.gl('glEnable', 0xBE2)
+        s.gl('glBlendFunc', 0x302, 0x303)
+        s.gl('glUseProgram', prog or s.ui)
+        s.gl('glActiveTexture', 0x84C0)
+        s.gl('glUniform1i', s.gl('glGetUniformLocation', prog or s.ui, b'T'), 0)
+        s.gl('glBindTexture', 0xDE1, tex or s.tf)
+        s.dibujar(s.lote, 4, 4)
+
+def mandos(S):
+    m = {}
+    for i in range(S.SDL_NumJoysticks()):
+        S.SDL_JoystickOpen(i)
+        nom = (S.SDL_JoystickNameForIndex(i) or b'').decode(errors='replace')
+        for f in (CASA + '/.emulationstation/es_input.cfg', '/etc/emulationstation/es_input.cfg'):
+            try:
+                for c in ET.parse(f).getroot().iter('inputConfig'):
+                    if c.get('deviceName') == nom:
+                        for e in c.iter('input'):
+                            m.setdefault((e.get('type'), int(e.get('id')), int(e.get('value')) if e.get('type') != 'button' else 1), e.get('name'))
+            except (OSError, ET.ParseError, ValueError, TypeError):
+                pass
+    return m or {('button', i, 1): n for i, n in enumerate(('b', 'a', 'x', 'y', 'leftshoulder', 'rightshoulder', 'lefttrigger', 'righttrigger', 'up', 'down', 'left', 'right', 'select', 'start'))}
+
+TECLAS = {82: 'up', 81: 'down', 80: 'left', 79: 'right', 40: 'a', 41: 'b', 22: 'start', 27: 'x', 28: 'y', 76: 'select', 20: 'l1', 26: 'r1'}
+NOM = {'leftanalogup': 'up', 'leftanalogdown': 'down', 'leftanalogleft': 'left', 'leftanalogright': 'right', 'leftshoulder': 'l1', 'rightshoulder': 'r1', 'pageup': 'l1', 'pagedown': 'r1', 'lefttrigger': 'l1', 'righttrigger': 'r1'}
+
+class App:
+    def inicio(s, avance):
+        # Pantalla de inicio: sale antes de cargar lo pesado
+        P = s.P
+        if avance == 0:
+            s.t_ini = P.textura(zlib.decompress(open(os.path.join(AQUI, 'inicio.bin'), 'rb').read()), 640, 480, 0x1907, 0x2601)
+        P.gl('glBindFramebuffer', 0x8D40, 0)
+        P.gl('glViewport', 0, 0, P.an, P.al)
+        P.lote = []
+        P.caja(0, 0, 640, 480, (1, 1, 1, 1), (0, 0, 1, 1))
+        P.volcar(s.t_ini, P.ui_img)
+        P.lote = []
+        P.redonda(230, 368, 180, 6, 3, (1, 1, 1, .2))
+        if avance:
+            P.redonda(230, 368, 180 * avance, 6, 3, (1, 1, 1, .95))
+        P.texto(320, 444, VERSION, 'p', (1, 1, 1, .55), 'c')
+        P.volcar()
+        if PRUEBA and avance == .6 and 'PRUEBA_INICIO' in os.environ:
+            buf = C.create_string_buffer(P.an * P.al * 4)
+            P.gl('glReadPixels', 0, 0, P.an, P.al, 0x1908, 0x1401, buf)
+            open(os.environ['PRUEBA_INICIO'], 'wb').write(buf.raw)
+        P.S.SDL_GL_SwapWindow(P.w)
+        if avance == 1:
+            P.gl('glDeleteTextures', 1, C.byref(s.t_ini))
+    def __init__(s):
+        s.P = Pantalla()
+        s.inicio(0)
+        s.reloj = [time.time() - INICIO]
+        s.sis = [x for x in SISTEMAS if con_juegos(x)] or SISTEMAS[:7]
+        s.inicio(.35)
+        s.leer()
+        s.E = estilo()
+        s.i = next((k for k, x in enumerate(s.sis) if x[0] == s.ultimo), 0)
+        s.fila, s.esc, s.panel, s.aviso, s.lista = 0, 0, True, '', None
+        s.f = s.clave = None
+        s.error = s.ms = None
+        s.espera = 0
+        s.malos = set()
+        s.testigo = os.path.join(AQUI, 'probando.txt')
+        if os.path.exists(s.testigo):   # la vez pasada un filtro dejo trabada la app
+            s.malos.add(open(s.testigo).read())
+            os.remove(s.testigo)
+        s.corrige = False
+        for b in ras():
+            try:
+                s.corrige |= bool(re.search(r'gambatte_gbc_color_correction\s*=\s*"(GBC only|always)"', open(os.path.join(b, 'retroarch-core-options.cfg'), errors='replace').read()))
+            except OSError:
+                pass
+        s.inicio(.6)
+        s.cargar()
+        s.inicio(1)
+        print('segundos: logo %.1f, listo %.1f' % (s.reloj[0], time.time() - INICIO))
+    # --- ajustes
+    def leer(s):
+        d = {}
+        try:
+            d = json.load(open(AJUSTES))
+        except (OSError, ValueError):
+            pass
+        le = (opciones_es().get('Language') or 'es')[:2]
+        s.id = d.get('idioma') if d.get('idioma') in [x[0] for x in IDIOMAS] else (le if le in [x[0] for x in IDIOMAS] else 'es')
+        s.ultimo, s.vistos = d.get('ultimo', 'gb'), d.get('vistos')
+        s.g = {x[0]: d['s'][x[0]] for x in SISTEMAS if valido(x, (d.get('s') or {}).get(x[0]))}
+        viejo = os.path.join(os.path.dirname(AQUI), 'pantalla_gb', 'ajustes.json')
+        if 's' not in d and os.path.exists(viejo):   # viene de "Pantalla Game Boy"
+            try:
+                a = json.load(open(viejo)) + ['']
+                if valido(SISTEMAS[0], a):
+                    s.g['gb'] = a
+            except (OSError, ValueError, TypeError):
+                pass
+        if s.g and d.get('v') != 2:   # lo guardado antes salia corrido a un lado
+            for x in SISTEMAS:
+                if x[0] in s.g:
+                    try:
+                        guardar(x, s.g[x[0]])
+                    except (OSError, ValueError):
+                        pass
+        s.a = {x[0]: list(s.g.get(x[0]) or base(x)) for x in SISTEMAS}
+    def anotar(s):
+        with open(AJUSTES + '.tmp', 'w') as f:
+            json.dump({'v': 2, 'idioma': s.id, 'ultimo': s.S[0], 's': s.g, 'vistos': s.vistos}, f)
+        os.replace(AJUSTES + '.tmp', AJUSTES)
+        os.sync()
+    @property
+    def S(s): return s.sis[s.i]
+    @property
+    def A(s): return s.a[s.S[0]]
+    def t(s, k): return T[k][[x[0] for x in IDIOMAS].index(s.id)]
+    # --- filtro que se esta viendo
+    def cargar(s):
+        a = s.A
+        ext = s.lista['ver'] if s.lista and s.lista.get('ver') else a[5]
+        k = ext or (s.S[0],) + tuple(a[:4])
+        t = tamanos(s.S)[a[4]][2]
+        if (k, t, s.S[0]) == s.clave:
+            return
+        s.clave = (k, t, s.S[0])
+        if s.f:
+            s.f.soltar()
+        s.f = s.error = s.ms = None
+        if ext in s.malos:
+            s.error = s.t('traba')
+            return
+        try:
+            if ext:
+                if not os.path.isfile(ext):
+                    s.error = s.t('falta')
+                    return
+                with open(s.testigo, 'w') as f:
+                    f.write(ext)
+                    f.flush(); os.fsync(f.fileno())
+            s.f = Filtro(s.P, externo(ext)) if ext else Filtro(s.P, texto=filtro(s.S, a))
+            s.ms = s.f.medir(*s.donde())
+        except (NoSePuede, OSError, ValueError, KeyError, ZeroDivisionError) as e:
+            if os.environ.get('PRUEBA_DETALLE'):
+                print('ERR', ext, str(e)[:160].replace('\n', ' '))
+            s.f, s.error = None, s.t('falta' if str(e).startswith('falta ') or isinstance(e, OSError) else 'error')
+        if ext and os.path.exists(s.testigo):
+            os.remove(s.testigo)
+    def donde(s):
+        x, y, w, al = tamanos(s.S)[s.A[4]][2]
+        ex, ey = s.P.an / 640.0, s.P.al / 480.0
+        return s.P.escena(s.S, s.esc), s.S[3], s.S[4], int(x * ex), int(s.P.al - (y + al) * ey), int(w * ex), int(al * ey)
+    # --- dibujo
+    def filas(s):
+        a, S = s.A, s.S
+        r = [('filtro', s.t('propio') if not a[5] else os.path.splitext(os.path.basename(a[5]))[0])]
+        if not a[5]:
+            r += [('color', s.t('%s%d' % (('p', a[0]) if S[5] == 'gb' and a[0] else ('c', S[6][0][a[0]])))), ('efecto', s.t('e%d' % S[6][1][a[1]])), ('fuerza', s.t('f%d' % a[2])),
+                  ('sombra' if S[5] == 'gb' else 'suave', s.t('si' if a[3] else 'no'))]
+        n, k, t = tamanos(S)[a[4]]
+        return r + [('tam', s.t(n) + (' (%dx)' % k if k else '')), ('idioma', dict(IDIOMAS)[s.id])]
+    def estado(s):
+        if s.error:
+            return s.t('nopre') % s.error, s.E['ojo']
+        if s.f and s.ms is not None:
+            n = len(s.f.pases)
+            t = s.t('ms') % ('%.1f' % s.ms) + (' (%s)' % (s.t('pases') % n if n > 1 else s.t('pase')) if s.A[5] or (s.lista and s.lista.get('ver')) else '')
+            return (t + ' - ' + s.t('lento'), s.E['ojo']) if s.ms > 9 else (t, s.E['suave'])
+        return s.t('cargando'), s.E['suave']
+    def pintar(s):
+        P, E, F = s.P, s.E, C.c_float
+        P.gl('glBindFramebuffer', 0x8D40, 0)
+        P.gl('glViewport', 0, 0, P.an, P.al)
+        P.gl('glClearColor', F(0), F(0), F(0), F(1)); P.gl('glClear', 0x4000)
+        if s.f:
+            s.f.dibujar(*(s.donde() + (1,)))
+        if not s.panel:
+            return
+        P.lote = []
+        P.redonda(14, 8, 612, 36, 14, E['fondo'])
+        P.texto(320, 13, '%s: %s' % (s.t('para'), s.S[1]), 'g', E['texto'], 'c')
+        if len(s.sis) > 1 and not s.lista:
+            P.texto(30, 16, '< L1', 'p', E['suave']); P.texto(610, 16, 'R1 >', 'p', E['suave'], 'd')
+        (s.p_lista if s.lista else s.p_ajustes)()
+        P.volcar()
+    def p_ajustes(s):
+        P, E, a, fs = s.P, s.E, s.A, s.filas()
+        y0 = 470 - len(fs) * 27 - 50
+        P.redonda(14, y0, 612, 470 - y0, 18, E['fondo'])
+        for i, (n, v) in enumerate(fs):
+            y = y0 + 7 + i * 27
+            act = i == s.fila
+            if act:
+                P.redonda(24, y, 592, 27, 10, E['barra'])
+            c = E['elegido'] if act else E['texto']
+            if n == 'fuerza' and a[1] == 0:
+                c = c[:3] + (.4,)
+            P.texto(40, y + 1, s.t(n), 'g', c)
+            P.texto(415, y + 1, P.cabe(v, 'g', 320), 'g', c, 'c')
+            if act:
+                P.texto(232, y + 1, '<', 'g', c); P.texto(588, y + 1, '>', 'g', c)
+            if n == 'color' and s.S[5] == 'gb' and PALETAS[a[0]]:
+                P.caja(128, y + 4, 84, 19, c[:3] + (.55,))
+                for j, t in enumerate(PALETAS[a[0]]):
+                    P.caja(130 + j * 20, y + 6, 20, 15, tuple(t) + (1,))
+        g = s.g.get(s.S[0])
+        ok = s.aviso or g == a
+        av = s.aviso or (s.t('guardado') if g == a else s.t('nada') if not g and a == base(s.S) else s.t('sin'))
+        if not s.aviso and s.S[0] == 'gbc' and s.corrige and not a[5] and s.S[6][0][a[0]] in (2, 4):
+            av, ok = s.t('corrige'), False
+        P.texto(34, 427, P.cabe(av, 'p', 330), 'p', E['bien'] if ok else E['ojo'])
+        t, c = s.estado()
+        P.texto(606, 427, P.cabe(t, 'p', 570 - P.ancho(P.cabe(av, 'p', 330), 'p')), 'p', c, 'd')
+        P.texto(320, 447, s.t('pie'), 'p', E['suave'], 'c')
+    def p_lista(s):
+        P, E, L = s.P, s.E, s.lista
+        P.redonda(14, 224, 612, 246, 18, E['fondo'])
+        P.texto(34, 230, P.cabe(L['titulo'], 'p', 480), 'p', E['suave'])
+        P.texto(606, 230, VERSION, 'p', E['suave'], 'd')
+        n = len(L['items'])
+        ini = max(0, min(L['pos'] - 3, n - 7))
+        for j, it in enumerate(L['items'][ini:ini + 7]):
+            y, act = 250 + j * 25, ini + j == L['pos']
+            if act:
+                P.redonda(24, y, 580, 25, 9, E['barra'])
+            c = E['elegido'] if act else E['texto']
+            P.texto(38, y, P.cabe(it[0], 'g', 400), 'g', c)
+            P.texto(594, y + 3, it[2], 'p', c, 'd')
+        if n > 7:
+            P.redonda(610, 252, 6, 170, 3, E['suave'][:3] + (.25,))
+            t = max(18, 170 * 7 // n)
+            P.redonda(610, 252 + int((170 - t) * L['pos'] / (n - 1.0)), 6, t, 3, E['barra'])
+        if L.get('ver'):
+            t, c = s.estado()
+            P.texto(34, 427, P.cabe(t, 'p', 570), 'p', c)
+        P.texto(320, 447, s.t('pielista'), 'p', E['suave'], 'c')
+    # --- lista de filtros
+    def abrir(s, cat=None):
+        if cat is None:
+            s.todo = buscar()
+            rutas = sorted({r for v in s.todo.values() for _, r in v})
+            if s.vistos is None:
+                s.vistos = rutas
+            s.nuevos = set(rutas) - set(s.vistos)
+            s.vistos = rutas
+            s.anotar()
+            it = [(s.t('propio'), '', '')]
+            if s.nuevos:
+                it.append((s.t('nuevos'), '@nuevos', str(len(s.nuevos))))
+            for c in sorted(s.todo, key=lambda c: (c != '@extra', c == '/', c.lower())):
+                it.append((s.t('extra') if c == '@extra' else c, c, str(len(s.todo[c]))))
+            s.lista = {'nivel': 0, 'items': it, 'pos': next((k for k, x in enumerate(it) if x[1] == getattr(s, 'cat', None)), 0), 'titulo': s.t('hay') % len(rutas) if rutas else s.t('cero')}
+        else:
+            s.cat = cat
+            fs = [(n, r) for v in s.todo.values() for n, r in v if r in s.nuevos] if cat == '@nuevos' else s.todo[cat]
+            it = [(os.path.splitext(n)[0], r, s.t('nuevo') if r in s.nuevos else '') for n, r in fs]
+            p = next((k for k, x in enumerate(it) if x[1] == s.A[5]), 0)
+            s.lista = {'nivel': 1, 'items': it, 'pos': p, 'titulo': s.lista['items'][s.lista['pos']][0] + ' (%d)' % len(it), 'ver': it[p][1]}
+    def boton(s, b):
+        s.aviso = ''
+        a = s.A
+        if b == 'x':
+            s.panel = not s.panel
+            return True
+        if b == 'y':
+            s.esc = (s.esc + 1) % 3
+            return True
+        if s.lista:
+            L = s.lista
+            n = len(L['items'])
+            if b in ('up', 'down', 'l1', 'r1'):
+                d = {'up': -1, 'down': 1, 'l1': -7, 'r1': 7}[b]
+                L['pos'] = (L['pos'] + d) % n if abs(d) == 1 else max(0, min(n - 1, L['pos'] + d))
+                if L['nivel']:
+                    L['ver'] = L['items'][L['pos']][1]
+            elif b in ('b', 'left'):
+                s.lista = None
+                if L['nivel']:
+                    s.abrir()
+            elif b in ('a', 'start', 'right'):
+                it = L['items'][L['pos']]
+                if L['nivel']:
+                    a[5], s.lista = it[1], None
+                elif it[1]:
+                    s.abrir(it[1])
+                else:
+                    a[5], s.lista = '', None
+            s.fila = 0 if not s.lista else s.fila
+            return True
+        if b == 'b':
+            return False
+        if b in ('l1', 'r1'):
+            s.i = (s.i + (1 if b == 'r1' else -1)) % len(s.sis)
+        elif b in ('up', 'down'):
+            s.fila += 1 if b == 'down' else -1
+        elif b == 'start':
+            try:
+                guardar(s.S, a)
+                s.g[s.S[0]] = list(a)
+                s.aviso = s.t('okg')
+            except (OSError, ValueError) as e:
+                s.aviso = str(e)[:60]
+            s.anotar()
+        elif b == 'select':
+            quitar(s.S)
+            s.g.pop(s.S[0], None)
+            s.a[s.S[0]] = base(s.S)
+            s.anotar()
+            s.aviso = s.t('okq')
+        elif b in ('left', 'right', 'a'):
+            n, d = s.filas()[s.fila][0], -1 if b == 'left' else 1
+            if n == 'filtro':
+                s.abrir()
+            elif n == 'idioma':
+                k = [x[0] for x in IDIOMAS]
+                s.id = k[(k.index(s.id) + d) % len(k)]
+                s.anotar()
+            else:
+                j = {'color': 0, 'efecto': 1, 'fuerza': 2, 'sombra': 3, 'suave': 3, 'tam': 4}[n]
+                m = (len(s.S[6][0]), len(s.S[6][1]), 3, 2, len(tamanos(s.S)))[j]
+                a[j] = (a[j] + d) % m
+        s.fila %= len(s.filas())
+        return True
+    def correr(s):
+        P, S = s.P, s.P.S
+        mapa, eje, ev = mandos(S), {}, (C.c_uint8 * 64)()
+        guion = os.environ.get('PRUEBA_GUION', '').split()
+        pint, sig = True, 0
+        while True:
+            if pint:
+                ext = s.A[5] or (s.lista and s.lista.get('ver'))
+                if ext and not guion and not PRUEBA:   # no cargar cada filtro mientras se pasa rapido por la lista
+                    sig = time.time() + .3
+                else:
+                    s.cargar()
+                    sig = 0
+                s.pintar()
+                if guion and guion[0].startswith('foto:'):
+                    buf = C.create_string_buffer(P.an * P.al * 4)
+                    P.gl('glReadPixels', 0, 0, P.an, P.al, 0x1908, 0x1401, buf)
+                    open(guion.pop(0)[5:], 'wb').write(buf.raw)
+                S.SDL_GL_SwapWindow(P.w)
+                pint = False
+            b = None
+            if guion:
+                b = guion.pop(0)
+            elif 'PRUEBA_GUION' in os.environ:
+                return
+            elif S.SDL_WaitEventTimeout(C.byref(ev), 100 if sig else 1000):
+                r = bytes(ev)
+                t = int.from_bytes(r[:4], 'little')
+                if t == 0x100:
+                    return
+                if t == 0x300:
+                    b = TECLAS.get(int.from_bytes(r[16:20], 'little'))
+                elif t == 0x603:
+                    b = mapa.get(('button', r[12], 1))
+                elif t == 0x602 and r[13]:
+                    b = mapa.get(('hat', r[12], r[13]))
+                elif t == 0x600:
+                    v = int.from_bytes(r[16:18], 'little', signed=True)
+                    d = 0 if abs(v) < 16000 else (1 if v > 0 else -1)
+                    if d != eje.get(r[12], 0):
+                        eje[r[12]] = d
+                        b = mapa.get(('axis', r[12], d)) if d else None
+            b = NOM.get(b, b)
+            if b:
+                if not s.boton(b):
+                    s.anotar()
+                    return
+                pint = True
+            elif sig and time.time() >= sig:
+                sig = 0
+                s.cargar()
+                s.pintar()
+                S.SDL_GL_SwapWindow(P.w)
+
+if __name__ == '__main__':
+    try:
+        App().correr()
+    except Exception as e:
+        import traceback
+        with open(os.path.join(AQUI, 'error.txt'), 'w') as f:
+            f.write(traceback.format_exc())
+        print(e)
+        sys.exit(1)

@@ -1,0 +1,30 @@
+name: Revisar y empacar
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxis (la consola usa Python 3.7)
+        run: |
+          python3 - <<'P'
+          import ast, glob
+          for f in glob.glob('ports/**/*.py', recursive=True):
+              ast.parse(open(f, encoding='utf-8').read(), feature_version=(3, 7)); print('ok', f)
+          P
+          for f in ports/*.sh tools/R36S/*.sh; do bash -n "$f"; ! grep -q $'\r' "$f"; done
+      - name: Empacar
+        run: zip -r "Filtros_R36S_v$(cat ports/filtros/VERSION).zip" ports tools LICENSE README.md README.en.md
+      - name: Publicar version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(cat ports/filtros/VERSION)"
+          gh release create "$GITHUB_REF_NAME" Filtros_R36S_*.zip --prerelease --title "Filtros R36S $GITHUB_REF_NAME" --notes-file CHANGELOG.md

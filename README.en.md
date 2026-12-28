@@ -1,0 +1,61 @@
+# Filtros R36S
+
+[![version](https://img.shields.io/badge/version-0.9.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
+[Español](README.md) · **English**
+
+Choose how each system looks on your R36S, with a live preview and no RetroArch menus. It also adds an on-screen volume and brightness bar, and a menu for the power button.
+
+![Splash screen](docs/inicio.png) ![Super Nintendo filters](docs/filtros.png)
+
+> **Beta.** Tested on PC (RetroArch 1.18 and 1.22) and in a virtual machine, but not yet on enough consoles. Back up your SD card first.
+
+## Features
+- **13 systems:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color and Atari Lynx. Only systems with games are shown.
+- **Built-in filters:** 12 Game Boy palettes, plus screen colors, LCD grid, scanlines and CRT for the other systems.
+- **RetroArch filters:** finds your `.glslp` presets and flags new ones. 529 of the 625 in the [official collection](https://github.com/libretro/glsl-shaders) work; the rest need features this chip lacks.
+- **Speed:** measures each filter in milliseconds and warns you if it may be slow.
+- **Languages:** Spanish, English and Portuguese.
+- **Optional extras:** a volume and brightness bar over any game, and a Sleep / Power off / Cancel menu when you hold the power button for 2 seconds. A short press still sleeps.
+
+![Filter list](docs/lista.png) ![Volume bar](docs/barra.png)
+
+<sub>The volume bar picture is a mockup made with the real graphics.</sub>
+
+## Requirements
+- R36S or clone running **ArkOS** or a derivative, with a 640×480 screen.
+- RetroArch with `video_driver = "gl"` (the ArkOS default).
+- For the extras: **kernel 5.6 or newer** (check with `uname -r`). On older kernels, volume shows as a text message and the power menu does not open.
+
+## Install
+1. Download the zip from [Releases](../../releases).
+2. Copy `ports` and `tools` to the games partition of your SD card and merge the folders.
+3. On the console, open **Ports > Filtros**. You can change the language in the last row.
+4. For the extras, open **Ports > Instalar barra de volumen** once and reboot. It installs the power menu too.
+
+## Controls
+
+| Button | Action |
+|---|---|
+| L1 / R1 | Change system |
+| D-pad | Move and change values |
+| A | Open the filter list |
+| X | Hide the panel |
+| Y | Change the preview scene |
+| START | Save |
+| SELECT | Remove the filter from this system |
+| B | Exit |
+
+Filters apply the next time you open a game. To add more, copy `.glslp` files with their folders into `ports/filtros/extra`.
+
+## Uninstall
+- **Filters:** press SELECT on each system; your previous settings are restored. Then delete `ports/Filtros.sh` and `ports/filtros`.
+- **Extras:** open **Options > Tools > R36S > Quitar mejoras** and reboot.
+
+## Problems
+Open an issue with your model, your OS and these files if they exist: `error.txt` and `salida.txt` in `ports/filtros`, `barra_log.txt` and `mejoras_log.txt` in `tools/R36S`. Check them before posting.
+
+## License
+Code and artwork: [MIT](LICENSE). Outfit font: [SIL OFL 1.1](arte/fuentes/OFL.txt). No games, BIOS files or third-party filters are included. System names belong to their owners; this project is not affiliated with them.
+
+Made by [JosNeto12](https://github.com/JosNeto12) with help from Claude.
