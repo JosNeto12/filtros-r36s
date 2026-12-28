@@ -2,6 +2,10 @@
 
 La versión está en `ports/filtros/VERSION`. Se usa `mayor.menor.arreglo`.
 
+## 0.9.1 (28 dic 2026) · beta
+
+- Arreglado: no se detectaban los emuladores extra de ArkOS porque su lista de sistemas trae una línea mal escrita. El filtro no se aplicaba si usabas uno de ellos.
+
 ## 0.9.0 (28 dic 2026) · beta
 
 Primera versión para compartir. Probada en PC y en una máquina virtual; falta confirmarla en la consola.

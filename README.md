@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![versión](https://img.shields.io/badge/versión-0.9.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+[![versión](https://img.shields.io/badge/versión-0.9.1_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
 **Español** · [English](README.en.md)
 
@@ -18,6 +18,8 @@ Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los me
 - **Filtros de RetroArch:** encuentra los `.glslp` que tengas y marca los que agregues después. De los 625 de la [colección oficial](https://github.com/libretro/glsl-shaders) funcionan 529; el resto usa funciones que el chip de la consola no tiene.
 - **Velocidad:** mide los milisegundos de cada filtro y avisa si puede ir lento.
 - **Tamaño:** píxel perfecto, alto o ancho completo, o pantalla completa.
+
+![Doce consolas con filtros distintos](docs/consolas.png)
 
 ![Lista de filtros](docs/lista.png) ![Game Boy](docs/gameboy.png)
 
@@ -79,6 +81,10 @@ Revísalos antes de publicarlos.
 | `ports`, `tools` | Lo que se copia a la consola |
 | `arte` | Programas que generan las escenas, los íconos y la fuente |
 | `pruebas` | Pruebas para PC |
+
+## Sistemas que faltan
+- **Se pueden agregar:** Neo Geo, arcade (FBNeo, CPS, MAME), Neo Geo CD, Atari 2600, 5200 y 7800, MSX, ColecoVision, SG-1000, Super Game Boy y Virtual Boy.
+- **Poco viables:** Nintendo 64, Dreamcast, Saturn y PSP ya exigen mucho al chip. Nintendo DS no usa RetroArch, así que estos filtros no le aplican.
 
 ## Traducir
 Los textos de la app están en `ports/filtros/textos.py`. Agrega tu idioma a `IDIOMAS` y una columna en cada texto. Si usa letras nuevas, agrégalas en `arte/escenas.py` y vuelve a generarlo.

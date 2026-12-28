@@ -93,19 +93,23 @@ def ruta(t):
     return os.path.join(CASA, t[2:]) if t.startswith('~/') else t
 
 def nucleos(s, b):
-    # Los conocidos, mas los que la consola tenga puestos para ese sistema
+    # Los conocidos, mas los que la consola tenga puestos para ese sistema.
+    # Se lee como texto porque algunos es_systems.cfg de ArkOS no son XML valido.
     n = list(s[7])
     try:
-        for e in ET.parse(os.environ.get('PRUEBA_ES', '/etc/emulationstation/es_systems.cfg')).getroot().iter('system'):
-            if os.path.basename((e.findtext('path') or '').rstrip('/')) in s[2]:
-                for c in e.iter('core'):
-                    f = os.path.join(b, 'cores', (c.text or '').strip() + '_libretro.info')
-                    if os.path.isfile(f):
-                        m = re.search(r'^corename\s*=\s*"([^"]+)"', open(f, errors='replace').read(), re.M)
-                        if m and m.group(1) not in n:
-                            n.append(m.group(1))
-    except (OSError, ET.ParseError):
-        pass
+        t = re.sub(r'<!--.*?-->', '', open(os.environ.get('PRUEBA_ES', '/etc/emulationstation/es_systems.cfg'), errors='replace').read(), flags=re.S)
+    except OSError:
+        return n
+    for e in re.findall(r'<system>(.*?)</system>', t, re.S):
+        m = re.search(r'<path>\s*(.*?)/?\s*</path>', e, re.S)
+        if m and os.path.basename(m.group(1)) in s[2]:
+            for c in re.findall(r'<core>\s*(.*?)\s*</core>', e):
+                try:
+                    k = re.search(r'^corename\s*=\s*"([^"]+)"', open(os.path.join(b, 'cores', c + '_libretro.info'), errors='replace').read(), re.M)
+                except OSError:
+                    continue
+                if k and k.group(1) not in n:
+                    n.append(k.group(1))
     return n
 
 def nuestro(f):
