@@ -62,7 +62,7 @@ def botones(d, t):
     return r
 
 def idioma():
-    for f, e in (('/roms/ports/filtros/ajustes.json', r'"idioma": "(es|en|pt)"'), ('/home/ark/.emulationstation/es_settings.cfg', r'name="Language" value="(es|en|pt)')):
+    for f, e in (('/roms/ports/filtros/ajustes.json', r'"idioma": "(es|en|pt|fr|zh|ja)"'), ('/home/ark/.emulationstation/es_settings.cfg', r'name="Language" value="(es|en|pt|fr|zh|ja)')):
         try:
             m = re.search(e, open(f, errors='replace').read())
             if m:

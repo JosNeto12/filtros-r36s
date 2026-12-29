@@ -1,22 +1,25 @@
 # Filtros R36S
 
-[![version](https://img.shields.io/badge/version-0.12.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.13.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 [Español](README.md) · **English**
 
 Choose how each system looks on your R36S, with a live preview and no RetroArch menus. It also adds an on-screen volume and brightness bar, and a menu for the power button.
 
-![Splash screen](docs/inicio.png) ![Super Nintendo filters](docs/filtros.png)
+![Main menu](docs/centro.png) ![Super Nintendo filters](docs/filtros.png)
 
 > **Beta.** Tested on PC (RetroArch 1.18 and 1.22) and in a virtual machine, but not yet on enough consoles. Back up your SD card first.
 
 ## Features
-- **15 systems:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color and Atari Lynx. Only systems with games are shown.
+- **Main menu:** your systems in a grid, each with its icon and current filter. Open one to change its filter.
+- **Settings:** language, which systems to show, and remove all filters at once.
+- **15 systems:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color and Atari Lynx. Shows systems with games, or all of them (Settings).
 - **Built-in filters:** 12 Game Boy palettes, plus screen colors, LCD grid, scanlines and CRT for the other systems.
 - **RetroArch filters:** finds your `.glslp` presets and loose `.glsl` files, homemade ones included, and flags new ones. 529 of the 625 in the [official collection](https://github.com/libretro/glsl-shaders) work; the rest need features this chip lacks.
 - **Your current filter:** shows what each system already uses and leaves it alone until you save another.
 - **Speed:** measures each filter in milliseconds and warns you if it may be slow.
-- **Languages:** Spanish, English and Portuguese.
+- **Languages:** Spanish, English, Portuguese, French, Chinese and Japanese. French, Chinese and Japanese still need review by a speaker; corrections are welcome.
+- **Colors:** taken from your EmulationStation theme, light or dark.
 - **Optional extras:** a volume and brightness bar over any game, and a Sleep / Power off / Cancel menu when you hold the power button for 2 seconds. A short press still sleeps.
 
 ![The systems with different filters](docs/consolas.png)
@@ -44,10 +47,12 @@ Works on an R36S clone with ArkOS and kernel 5.10. On other models the port may 
 ## Install
 1. Download the zip from [Releases](../../releases).
 2. Copy `ports` and `tools` to the games partition of your SD card and merge the folders.
-3. On the console, open **Ports > Filtros**. You can change the language in the last row.
+3. On the console, open **Ports > Filtros**. Press START for Settings and change the language there.
 4. For the extras, open **Ports > Instalar barra de volumen** once and reboot. It installs the power menu too.
 
 ## Controls
+
+Main menu: **A** opens a system, **START** opens Settings, **B** exits. Inside a system:
 
 | Button | Action |
 |---|---|
@@ -58,7 +63,7 @@ Works on an R36S clone with ArkOS and kernel 5.10. On other models the port may 
 | Y | Change the preview scene |
 | START | Save |
 | SELECT | Remove the filter from this system |
-| B | Exit |
+| B | Back to the menu |
 
 Filters apply the next time you open a game. To add more, copy `.glslp` files with their folders into `ports/filtros/extra`.
 
@@ -74,6 +79,6 @@ Filters apply the next time you open a game. To add more, copy `.glslp` files wi
 Open an issue with your model, your OS and these files if they exist: `error.txt` and `salida.txt` in `ports/filtros`, `barra_log.txt` and `mejoras_log.txt` in `tools/R36S`. Check them before posting.
 
 ## License
-Code and artwork: [MIT](LICENSE). Outfit font: [SIL OFL 1.1](arte/fuentes/OFL.txt). No games, BIOS files or third-party filters are included. System names belong to their owners; this project is not affiliated with them.
+Code and artwork: [MIT](LICENSE). Outfit and Noto Sans CJK fonts: [SIL OFL 1.1](ports/filtros/OFL.txt). No games, BIOS files or third-party filters are included. System names belong to their owners; this project is not affiliated with them.
 
 Made by [JosNeto12](https://github.com/JosNeto12) with help from Claude.

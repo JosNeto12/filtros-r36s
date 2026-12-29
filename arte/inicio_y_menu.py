@@ -14,7 +14,7 @@ def cargar_fuentes():
     subprocess.call(['fc-cache','-f'])
 cargar_fuentes()
 import cairocffi as c, math, zlib, zipfile, struct, gzip
-P=math.pi
+P=math.pi; CJK={}; LENG='es'
 def red(x,X,Y,w,h,r):
     x.new_sub_path(); x.arc(X+w-r,Y+r,r,-P/2,0); x.arc(X+w-r,Y+h-r,r,0,P/2); x.arc(X+r,Y+h-r,r,P/2,P); x.arc(X+r,Y+r,r,P,1.5*P); x.close_path()
 def esquircle(x,cx,cy,a,n=5):
@@ -26,7 +26,7 @@ def lin(x0,y0,x1,y1,*st):
     for s in st: g.add_color_stop_rgba(*s)
     return g
 def txt(x,s,cx,y,tam,fam='Outfit SemiBold',al='c'):
-    x.select_font_face('OutfitRSemiBold' if 'Semi' in fam else 'OutfitRMedium'); x.set_font_size(tam); e=x.text_extents(s); x.move_to(cx-e[4]/2 if al=='c' else cx,y); x.show_text(s); x.new_path()
+    x.select_font_face(CJK[LENG],c.FONT_SLANT_NORMAL,c.FONT_WEIGHT_BOLD if 'Semi' in fam else c.FONT_WEIGHT_NORMAL) if LENG in CJK else x.select_font_face('OutfitRSemiBold' if 'Semi' in fam else 'OutfitRMedium'); x.set_font_size(tam); e=x.text_extents(s); x.move_to(cx-e[4]/2 if al=='c' else cx,y); x.show_text(s); x.new_path()
 # ---------- pantalla de inicio
 s=c.ImageSurface(c.FORMAT_RGB24,640,480); x=c.Context(s)
 x.set_source(lin(0,0,0,480,(0,.055,.07,.15,1),(1,.02,.025,.06,1))); x.paint()
@@ -63,7 +63,9 @@ D=os.path.join(RAIZ,'ports/filtros/'); open(D+'inicio.bin','wb').write(zlib.comp
 fb=bytearray(bgrx); fb[3::4]=b'\xff'*(640*480); open(D+'inicio.fb.gz','wb').write(gzip.compress(bytes(fb),9,mtime=0))
 # ---------- menu del boton
 CW,CH=440,264
-T={'es':('¿Qué hacemos?','Reposo','Apagar','Cancelar','A  aceptar      B  cancelar','Apagando...'),'en':('What now?','Sleep','Power off','Cancel','A  select      B  cancel','Shutting down...'),'pt':('O que fazer?','Repouso','Desligar','Cancelar','A  aceitar      B  cancelar','Desligando...')}
+T={'es':('¿Qué hacemos?','Reposo','Apagar','Cancelar','A  aceptar      B  cancelar','Apagando...'),'en':('What now?','Sleep','Power off','Cancel','A  select      B  cancel','Shutting down...'),'pt':('O que fazer?','Repouso','Desligar','Cancelar','A  aceitar      B  cancelar','Desligando...'),
+ 'fr':('Que faire ?','Veille','Éteindre','Annuler','A  valider      B  annuler','Extinction...'),'zh':('要做什么？','待机','关机','取消','A  确定      B  取消','正在关机...'),'ja':('どうしますか？','スリープ','電源オフ','キャンセル','A  決定      B  キャンセル','電源を切っています...')}
+CJK={'zh':'Noto Sans CJK SC','ja':'Noto Sans CJK JP'}; LENG='es'
 def ico(x,k):
     x.set_line_width(5); x.set_line_cap(c.LINE_CAP_ROUND)
     if k==0:
@@ -73,6 +75,7 @@ def ico(x,k):
 z=zipfile.ZipFile(os.path.join(RAIZ,'ports/filtros/barra/menu.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 VEL=.52
 for l,t in T.items():
+    LENG=l
     for sel in range(4):
         s=c.ImageSurface(c.FORMAT_ARGB32,CW,CH); x=c.Context(s); x.set_source_rgba(0,0,0,VEL); x.paint()
         red(x,8,8,CW-16,CH-16,38); x.set_source_rgba(.12,.125,.16,.95); x.fill()

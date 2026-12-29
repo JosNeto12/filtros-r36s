@@ -1,25 +1,31 @@
 # Filtros R36S
 
-[![versión](https://img.shields.io/badge/versión-0.12.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+[![versión](https://img.shields.io/badge/versión-0.13.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
 **Español** · [English](README.en.md)
 
 Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los menús de RetroArch. Incluye una barra de volumen y brillo, y un menú para el botón de encendido.
 
-![Pantalla de inicio](docs/inicio.png) ![Filtros de Super Nintendo](docs/filtros.png)
+![Menú principal](docs/centro.png) ![Filtros de Super Nintendo](docs/filtros.png)
 
 > **Beta.** Está probado en PC (RetroArch 1.18 y 1.22) y en una máquina virtual, pero todavía no en suficientes consolas. Respalda tu micro SD antes de instalar.
 
 ## Qué hace
 
-### Filtros
-- **15 sistemas:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color y Atari Lynx. Solo muestra los que tienen juegos.
+### Centro de Filtros
+- **Menú principal:** tus consolas en cuadrícula, con su ícono y el filtro que tiene cada una. Entras a una y cambias su filtro ahí.
+- **Configuración:** idioma, qué consolas mostrar y quitar todos los filtros de una vez.
+- **Idiomas:** español, inglés, portugués, francés, chino y japonés.
+- **Colores:** toma los del tema que tengas puesto en EmulationStation, claro u oscuro.
+- **15 sistemas:** Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Mega Drive, Neo Geo, Arcade, Master System, Game Gear, PlayStation, PC Engine, Neo Geo Pocket Color, WonderSwan Color y Atari Lynx. Muestra los que tienen juegos, o todos si lo cambias en Configuración.
 - **Filtros propios:** 12 paletas para Game Boy, y color de pantalla, rejilla LCD, scanlines y televisor de tubo para los demás.
 - **Filtros de RetroArch:** encuentra los `.glslp` y los `.glsl` sueltos que tengas, aunque sean caseros, y marca los que agregues después. De los 625 de la [colección oficial](https://github.com/libretro/glsl-shaders) funcionan 529; el resto usa funciones que el chip de la consola no tiene.
 - **Lo que ya tenías:** muestra el filtro que usaba cada consola y no lo cambia hasta que guardes otro.
 - **Velocidad:** mide los milisegundos de cada filtro y avisa si puede ir lento.
 - **Juegos verticales de arcade:** conservan su forma y el efecto sigue el giro de la imagen.
 - **Tamaño:** píxel perfecto, alto o ancho completo, o pantalla completa.
+
+![Con un tema claro](docs/claro.png) ![En japonés](docs/japones.png)
 
 ![Los sistemas con filtros distintos](docs/consolas.png)
 
@@ -57,6 +63,8 @@ Funciona en un clon de R36S con ArkOS y kernel 5.10. En otros modelos puede que 
 
 ## Controles
 
+En el menú principal: **A** abre la consola, **START** abre Configuración y **B** sale. Dentro de una consola:
+
 | Botón | Acción |
 |---|---|
 | L1 / R1 | Cambiar de consola |
@@ -66,7 +74,7 @@ Funciona en un clon de R36S con ArkOS y kernel 5.10. En otros modelos puede que 
 | Y | Cambiar de escena |
 | START | Guardar |
 | SELECT | Quitar el filtro de esa consola |
-| B | Salir |
+| B | Volver al menú |
 
 El filtro se aplica al abrir el siguiente juego.
 
@@ -76,7 +84,7 @@ Copia archivos `.glslp` con sus carpetas, o `.glsl` sueltos, en `ports/filtros/e
 Los `.slangp` y `.cgp` no sirven con el video `gl` de ArkOS; la app dice cuántos encontró.
 
 ## Desinstalar
-- **Filtros:** en la app, presiona SELECT en cada consola. Si ya tenías una configuración propia, se restaura. Después borra `ports/Filtros.sh` y `ports/filtros`.
+- **Filtros:** en la app, **Configuración > Quitar todos los filtros**. Si ya tenías una configuración propia, se restaura. Después borra `ports/Filtros.sh` y `ports/filtros`.
 - **Extras:** abre **Opciones > Tools > R36S > Quitar mejoras** y reinicia.
 
 ## Si algo falla
@@ -102,9 +110,9 @@ Revísalos antes de publicarlos.
 - **Poco viables:** Nintendo 64, Dreamcast, Saturn y PSP ya exigen mucho al chip. Nintendo DS no usa RetroArch, así que estos filtros no le aplican.
 
 ## Traducir
-Los textos de la app están en `ports/filtros/textos.py`. Agrega tu idioma a `IDIOMAS` y una columna en cada texto. Si usa letras nuevas, agrégalas en `arte/escenas.py` y vuelve a generarlo.
+Los textos de la app están en `ports/filtros/textos.py`. Agrega tu idioma a `IDIOMAS` y una columna en cada texto. La fuente solo lleva las letras que se usan: ejecuta `python3 arte/escenas.py fuente` para volver a generarla. El menú de encendido se traduce en `arte/inicio_y_menu.py`. El francés, el chino y el japonés no los ha revisado todavía una persona que los hable; las correcciones son bienvenidas.
 
 ## Licencia
-Código y dibujos: [MIT](LICENSE). Fuente Outfit: [SIL OFL 1.1](arte/fuentes/OFL.txt). No incluye juegos, BIOS ni filtros de otros autores. Los nombres de consolas pertenecen a sus dueños y este proyecto no está afiliado con ellos.
+Código y dibujos: [MIT](LICENSE). Fuentes Outfit y Noto Sans CJK: [SIL OFL 1.1](ports/filtros/OFL.txt). No incluye juegos, BIOS ni filtros de otros autores. Los nombres de consolas pertenecen a sus dueños y este proyecto no está afiliado con ellos.
 
 Hecho por [JosNeto12](https://github.com/JosNeto12) con ayuda de Claude.

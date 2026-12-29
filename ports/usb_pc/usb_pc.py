@@ -98,13 +98,13 @@ def compartir(dev):
     return '/sys/class/udc/%s/state' % udc[0]
 
 TX = {
-    'titulo': ('Conectar a la PC', 'Connect to PC', 'Conectar ao PC'), 'prep': ('Preparando...', 'Getting ready...', 'Preparando...'),
-    'cable': ('Conecta el cable al puerto OTG', 'Plug the cable into the OTG port', 'Conecte o cabo na porta OTG'), 'cable2': ('Usa un cable de datos, no el de solo carga', 'Use a data cable, not a charge-only one', 'Use um cabo de dados, não só de carga'),
-    'si': ('Conectada', 'Connected', 'Conectado'), 'si2': ('En la PC sale como una memoria USB', 'It shows up on the PC as a USB drive', 'No PC aparece como um pendrive'),
-    'pie': ('Al terminar, expúlsala en la PC. Vuelve sola al menú.', 'When done, eject it on the PC. The menu comes back.', 'Ao terminar, ejete no PC. O menu volta sozinho.'), 'b': ('B  salir', 'B  exit', 'B  sair'),
-    'ojo': ('No la expulsaste en la PC', 'You have not ejected it on the PC', 'Você não ejetou no PC'), 'ojo2': ('Podrías perder lo que copiaste. Otra vez B para salir igual.', 'You may lose copied files. Press B again to exit anyway.', 'Pode perder o que copiou. B de novo para sair.'),
-    'solt': ('La PC ya la soltó', 'The PC has released it', 'O PC já soltou'), 'solt2': ('Presiona B para volver al menú', 'Press B to go back to the menu', 'Pressione B para voltar ao menu'),
-    'fin': ('Listo, vuelvo al menú...', 'Done, going back to the menu...', 'Pronto, voltando ao menu...'), 'mal': ('No se pudo', 'It did not work', 'Não deu certo'),
+    'titulo': ('Conectar a la PC', 'Connect to PC', 'Conectar ao PC', 'Connecter au PC', '连接电脑', 'PC に接続'), 'prep': ('Preparando...', 'Getting ready...', 'Preparando...', 'Préparation...', '准备中...', '準備中...'),
+    'cable': ('Conecta el cable al puerto OTG', 'Plug the cable into the OTG port', 'Conecte o cabo na porta OTG', 'Branche le câble sur le port OTG', '请将数据线插入 OTG 接口', 'ケーブルを OTG 端子に接続'), 'cable2': ('Usa un cable de datos, no el de solo carga', 'Use a data cable, not a charge-only one', 'Use um cabo de dados, não só de carga', 'Utilise un câble de données, pas seulement de charge', '请使用数据线，不要用仅充电的线', '充電専用ではなくデータ用ケーブルを使用'),
+    'si': ('Conectada', 'Connected', 'Conectado', 'Connectée', '已连接', '接続しました'), 'si2': ('En la PC sale como una memoria USB', 'It shows up on the PC as a USB drive', 'No PC aparece como um pendrive', 'Elle apparaît sur le PC comme une clé USB', '电脑上会显示为 U 盘', 'PC では USB メモリとして表示されます'),
+    'pie': ('Al terminar, expúlsala en la PC. Vuelve sola al menú.', 'When done, eject it on the PC. The menu comes back.', 'Ao terminar, ejete no PC. O menu volta sozinho.', 'À la fin, éjecte-la sur le PC. Le menu revient tout seul.', '完成后请在电脑上弹出，菜单会自动返回。', '終わったら PC で取り外してください。メニューに戻ります。'), 'b': ('B  salir', 'B  exit', 'B  sair', 'B  quitter', 'B  退出', 'B  終了'),
+    'ojo': ('No la expulsaste en la PC', 'You have not ejected it on the PC', 'Você não ejetou no PC', "Tu ne l'as pas éjectée sur le PC", '尚未在电脑上弹出', 'PC で取り外していません'), 'ojo2': ('Podrías perder lo que copiaste. Otra vez B para salir igual.', 'You may lose copied files. Press B again to exit anyway.', 'Pode perder o que copiou. B de novo para sair.', 'Tu pourrais perdre des copies. Encore B pour quitter.', '可能会丢失已复制的文件。再按 B 仍然退出。', 'コピーが失われる恐れがあります。もう一度 B で終了。'),
+    'solt': ('La PC ya la soltó', 'The PC has released it', 'O PC já soltou', "Le PC l'a libérée", '电脑已释放', 'PC から外れました'), 'solt2': ('Presiona B para volver al menú', 'Press B to go back to the menu', 'Pressione B para voltar ao menu', 'Appuie sur B pour revenir au menu', '按 B 返回菜单', 'B でメニューに戻ります'),
+    'fin': ('Listo, vuelvo al menú...', 'Done, going back to the menu...', 'Pronto, voltando ao menu...', "C'est fait, retour au menu...", '完成，正在返回菜单...', '完了、メニューに戻ります...'), 'mal': ('No se pudo', 'It did not work', 'Não deu certo', "Ça n'a pas marché", '操作失败', '失敗しました'),
 }
 
 def correr():
@@ -119,8 +119,10 @@ def correr():
     import filtros as F, re
     from tema import estilo
     P, E, S = F.Pantalla(), estilo(), None   # el tema se lee ahora, antes de soltar la particion
-    m = re.search(r'"idioma": "(es|en|pt)"', leer(ROMS + '/ports/filtros/ajustes.json'))
-    i = ['es', 'en', 'pt'].index(m.group(1)) if m else 0
+    m = re.search(r'"idioma": "(\w+)"', leer(ROMS + '/ports/filtros/ajustes.json'))
+    ids = ['es', 'en', 'pt', 'fr', 'zh', 'ja']
+    i = ids.index(m.group(1)) if m and m.group(1) in ids else 0
+    P.idioma(ids[i])
     S, mapa, ev, ejes = P.S, F.mandos(P.S), (C.c_uint8 * 64)(), {}
     pw = None
     if not PRUEBA:

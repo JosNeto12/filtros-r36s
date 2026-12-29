@@ -4,18 +4,35 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image,ImageDraw,ImageFont
 import json,math,random,zipfile,sys
 O=os.path.join(RAIZ,'ports/filtros/')
-# --- fuente
-im=Image.new('L',(512,320),0); d=ImageDraw.Draw(im); J={}; x=y=0
-for k,f,s in (('g','SemiBold',18),('p','Medium',14)):
-    F=ImageFont.truetype(os.path.join(RAIZ,f'arte/fuentes/Outfit-{f}.ttf'),s); al=int(s*1.4); g={}
-    for ch in [chr(c) for c in range(32,127)]+list('áéíóúñÁÉÍÓÚÑ¿¡ãõçâêôàüÃÕÇÂÊÔ'):
+# --- fuente: Outfit para las letras latinas y Noto Sans CJK (paquete fonts-noto-cjk) solo con los signos que se usan
+sys.path[:0]=[O,os.path.join(RAIZ,'ports/usb_pc')]; sys.dont_write_bytecode=True
+from textos import T,IDIOMAS
+from usb_pc import TX
+NOTO='/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc'; CARA={'ja':0,'zh':2}
+ids=[i for i,_ in IDIOMAS]; LAT=[chr(q) for q in range(32,127)]+list('áéíóúñÁÉÍÓÚÑ¿¡ãõçâêôàüÃÕÇÂÊÔèëîïûùœÀÈÉÎŒ')
+def de(l,claves=None): return sorted({q for k,v in list(T.items())+list(TX.items()) if claves is None or k in claves for q in v[ids.index(l)] if ord(q)>0x2e00})
+ALTO=1000; im=Image.new('L',(512,ALTO),0); d=ImageDraw.Draw(im); J={}; x=y=0
+def poner(k,letras,F,al,bl):
+    global x,y
+    g=J.setdefault(k,{})
+    for ch in letras:
         w=math.ceil(F.getlength(ch))+2
         if x+w>511: x=0; y+=al+1
-        d.text((x+1,y),ch,font=F,fill=255); g[ch]=[x,y,w,al,round(F.getlength(ch)*(1.5 if ch==' ' else 1),2)]; x+=w+1
-    J[k]=g; x=0; y+=al+1
-assert y<270,y
-D=Image.new('L',(256,256),0); ImageDraw.Draw(D).ellipse((0,0,255,255),fill=255); im.paste(D.resize((40,40),Image.LANCZOS),(470,276)); J['disco']=[470,276,40]; J['alto']=320
-json.dump(J,open(O+'fuente.json','w')); open(O+'fuente.bin','wb').write(im.tobytes())
+        d.text((x+1,y+bl),ch,font=F,fill=255,anchor='ls'); g[ch]=[x,y,w,al,round(F.getlength(ch)*(1.5 if ch==' ' else 1),2)]; x+=w+1
+for k,f,s in (('t','SemiBold',26),('g','SemiBold',18),('p','Medium',14)):
+    F=ImageFont.truetype(os.path.join(RAIZ,f'arte/fuentes/Outfit-{f}.ttf'),s); al=int(s*1.4); bl=F.getmetrics()[0]
+    tit=('centro','config','idioma') if k=='t' else None
+    poner(k,sorted({q for c in tit for v in T[c] for q in v if ord(q)<0x2e00}|{'?',' ','.'}) if tit else LAT,F,al,bl)
+    for l in ('zh','ja'):
+        N=ImageFont.truetype(NOTO,round(s*.95),index=CARA[l])
+        if not tit: poner(k,[q for q in dict(IDIOMAS)[l] if q not in J[k]],N,al,bl)   # los nombres de los idiomas se ven siempre
+        poner(k+'_'+l,de(l,tit),N,al,bl)
+    x=0; y+=al+1
+falta={(l,q) for i,l in enumerate(ids) for v in list(T.values())+list(TX.values()) for q in v[i] if q not in J['g'] and q not in J.get('g_'+l,{})}; assert not falta,falta
+assert y<ALTO-44,y
+D=Image.new('L',(256,256),0); ImageDraw.Draw(D).ellipse((0,0,255,255),fill=255); im.paste(D.resize((40,40),Image.LANCZOS),(470,ALTO-42)); J['disco']=[470,ALTO-42,40]; J['alto']=ALTO
+json.dump(J,open(O+'fuente.json','w'),separators=(',',':')); open(O+'fuente.bin','wb').write(im.tobytes()); print('fuente: usado hasta',y,'de',ALTO)
+if 'fuente' in sys.argv: sys.exit()
 # --- escenas originales
 hero=['....RRRR....','...RRRRRR...','..RRRRRRRR..','..HHSSSSHH..','..HSKSSKSH..','..SSSSSSSS..','...SSSSSS...','..BBBBBBBB..','.SBBBBBBBBS.','.SBBYBBYBBS.','..BBBBBBBB..','...BBBBBB...','...BB..BB...','..KKK..KKK..']
 bug=['..PP....PP..','...PPPPPP...','..PPPPPPPP..','.PWKPPPPWKP.','.PPPPPPPPPP.','.PMMMMMMMMP.','..PPPPPPPP..','..KK.KK.KK..']

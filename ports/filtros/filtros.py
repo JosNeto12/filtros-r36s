@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Filtros: elige como se ve cada consola en RetroArch, con vista previa real.
+# Centro de Filtros: elige como se ve cada consola en RetroArch, con vista previa real.
 import time
 INICIO = time.time()
 import ctypes as C, glob, json, os, re, shutil, sys, zipfile
@@ -47,6 +47,9 @@ SISTEMAS = [
     ('wsc', 'WonderSwan Color', ['wonderswancolor', 'wonderswan'], 224, 144, 'lcd', LCD(0, 5, 2, 6, 9), ['Beetle WonderSwan']),
     ('lynx', 'Atari Lynx', ['atarilynx'], 160, 102, 'lcd', LCD(0, 5, 2, 6, 9), ['Handy', 'Beetle Lynx']),
 ]
+
+# icono de cada consola en iconos.bin (4 por fila, 160x98), en este orden; el ultimo es Configuracion
+ICONOS = [x[0] for x in SISTEMAS] + ['cfg']
 
 def vertical(s, n):   # la ultima escena de arcade es de un juego vertical; llega acostada, como los de verdad
     return s[5] == 'arcade' and n == 2
@@ -103,6 +106,20 @@ def cfg(b, clave, si_no=''):
 def ruta(t):
     return os.path.join(CASA, t[2:]) if t.startswith('~/') else t
 
+ES = []
+def sistemas_es():   # [(carpeta, emuladores)]
+    if not ES:
+        try:
+            t = re.sub(r'<!--.*?-->', '', open(os.environ.get('PRUEBA_ES', '/etc/emulationstation/es_systems.cfg'), errors='replace').read(), flags=re.S)
+        except OSError:
+            t = ''
+        for e in re.findall(r'<system>(.*?)</system>', t, re.S):
+            m = re.search(r'<path>\s*(.*?)/?\s*</path>', e, re.S)
+            if m:
+                ES.append((os.path.basename(m.group(1)), re.findall(r'<core>\s*(.*?)\s*</core>', e)))
+        ES.append(('', []))
+    return ES
+
 def nucleos(s, b):
     # Los conocidos, mas los que la consola tenga puestos para ese sistema.
     # Se lee como texto porque algunos es_systems.cfg de ArkOS no son XML valido.
@@ -114,14 +131,9 @@ def nucleos(s, b):
                     n.append(d)
         except OSError:
             pass
-    try:
-        t = re.sub(r'<!--.*?-->', '', open(os.environ.get('PRUEBA_ES', '/etc/emulationstation/es_systems.cfg'), errors='replace').read(), flags=re.S)
-    except OSError:
-        return n
-    for e in re.findall(r'<system>(.*?)</system>', t, re.S):
-        m = re.search(r'<path>\s*(.*?)/?\s*</path>', e, re.S)
-        if m and os.path.basename(m.group(1)) in s[2]:
-            for c in re.findall(r'<core>\s*(.*?)\s*</core>', e):
+    for carpeta, cs in sistemas_es():
+        if carpeta in s[2]:
+            for c in cs:
                 try:
                     k = re.search(r'^corename\s*=\s*"([^"]+)"', open(os.path.join(b, 'cores', c + '_libretro.info'), errors='replace').read(), re.M)
                 except OSError:
@@ -332,9 +344,21 @@ class Pantalla:
                           'precision mediump float; varying vec2 t; varying vec4 k; uniform sampler2D T; void main(){ gl_FragColor=vec4(k.rgb,k.a*(t.x<0.0?1.0:texture2D(T,t).a)); }', ('a', 'c'))
         s.ui_img = s.programa('attribute vec4 a; attribute vec4 c; varying vec2 t; void main(){ gl_Position=vec4(a.x/320.0-1.0,1.0-a.y/240.0,0.0,1.0+c.a*0.0); t=a.zw; }',
                               'precision mediump float; varying vec2 t; uniform sampler2D T; void main(){ gl_FragColor=vec4(texture2D(T,t).rgb,1.0); }', ('a', 'c'))
+        s.ui_ico = s.programa('attribute vec4 a; attribute vec4 c; varying vec2 t; varying float k; void main(){ gl_Position=vec4(a.x/320.0-1.0,1.0-a.y/240.0,0.0,1.0); t=a.zw; k=c.a; }',
+                              'precision mediump float; varying vec2 t; varying float k; uniform sampler2D T; void main(){ gl_FragColor=texture2D(T,t)*k; }', ('a', 'c'))
         s.fuente = json.load(open(os.path.join(AQUI, 'fuente.json')))
+        s.latina, s.t_ico = dict(s.fuente), None
         s.tf = s.textura(open(os.path.join(AQUI, 'fuente.bin'), 'rb').read(), 512, s.fuente['alto'], 0x1906, 0x2601)
         s.zip, s.tex = zipfile.ZipFile(os.path.join(AQUI, 'escenas.zip')), {}
+    def idioma(s, i):   # suma las letras de ese idioma (chino y japones)
+        for k in ('t', 'g', 'p'):
+            s.fuente[k] = dict(s.latina[k], **s.latina.get(k + '_' + i, {}))
+    def icono(s, k, x, y, w, al, op=1):
+        if not s.t_ico:
+            s.t_ico = s.textura(zlib.decompress(open(os.path.join(AQUI, 'iconos.bin'), 'rb').read()), 640, 98 * ((len(ICONOS) + 3) // 4), 0x1908, 0x2601)
+        n, f = ICONOS.index(k), (len(ICONOS) + 3) // 4
+        u, v, m, q = n % 4 / 4.0, n // 4 / float(f), .5 / 640, .5 / (98 * f)
+        s.caja(x, y, w, al, (1, 1, 1, op), (u + m, v + q, u + .25 - m, v + 1.0 / f - q))
     def gl(s, n, *a):
         f = s.fn.get(n)
         if f is None:
@@ -435,6 +459,12 @@ class Pantalla:
         while s.ancho(t, tam) > w and len(t) > 4:
             t = t[:-4] + '...'
         return t
+    def teclas(s, y, t, c, w=596):   # la linea de abajo: junta los espacios si no cabe
+        n = 4
+        while s.ancho(t, 'p') > w and n > 2:
+            n -= 1
+            t = re.sub('  +', ' ' * n, t)
+        s.texto(320, y, s.cabe(t, 'p', w), 'p', c, 'c')
     def texto(s, x, y, t, tam, c, al='i'):
         g, H = s.fuente[tam], float(s.fuente['alto'])
         x -= {'i': 0, 'c': s.ancho(t, tam) / 2.0, 'd': s.ancho(t, tam)}[al]
@@ -446,7 +476,7 @@ class Pantalla:
     def volcar(s, tex=None, prog=None):
         s.gl('glViewport', 0, 0, s.an, s.al)
         s.gl('glEnable', 0xBE2)
-        s.gl('glBlendFunc', 0x302, 0x303)
+        s.gl('glBlendFunc', 1 if prog == s.ui_ico else 0x302, 0x303)
         s.gl('glUseProgram', prog or s.ui)
         s.gl('glActiveTexture', 0x84C0)
         s.gl('glUniform1i', s.gl('glGetUniformLocation', prog or s.ui, b'T'), 0)
@@ -499,12 +529,15 @@ class App:
         s.P = Pantalla()
         s.inicio(0)
         s.reloj = [time.time() - INICIO]
-        s.sis = [x for x in SISTEMAS if con_juegos(x)] or SISTEMAS[:7]
+        s.hay = [x for x in SISTEMAS if con_juegos(x)] or SISTEMAS[:7]
         s.inicio(.35)
         s.leer()
+        s.sis = SISTEMAS if s.todas else s.hay
         s.E = estilo()
         s.i = next((k for k, x in enumerate(s.sis) if x[0] == s.ultimo), 0)
         s.fila, s.esc, s.panel, s.aviso, s.lista = 0, 0, True, '', None
+        s.vista, s.pos, s.cf, s.idi, s.seguro, s.sale = 'inicio', s.i, 0, None, 0, False
+        s.antes, s.cuando, s.sube = s.pos, 0, s.fila_arriba()   # para el movimiento
         s.f = s.clave = None
         s.error = s.ms = None
         s.espera = 0
@@ -520,7 +553,7 @@ class App:
             except OSError:
                 pass
         s.inicio(.6)
-        s.cargar()
+        s.P.idioma(s.id)
         s.inicio(1)
         print('segundos: logo %.1f, listo %.1f' % (s.reloj[0], time.time() - INICIO))
     # --- ajustes
@@ -532,6 +565,7 @@ class App:
             pass
         le = (opciones_es().get('Language') or 'es')[:2]
         s.id = d.get('idioma') if d.get('idioma') in [x[0] for x in IDIOMAS] else (le if le in [x[0] for x in IDIOMAS] else 'es')
+        s.todas = bool(d.get('todas'))
         s.ultimo, s.vistos = d.get('ultimo', 'gb'), d.get('vistos') if d.get('v', 0) > 2 else None
         s.g = {x[0]: d['s'][x[0]] for x in SISTEMAS if valido(x, (d.get('s') or {}).get(x[0]))}
         viejo = os.path.join(os.path.dirname(AQUI), 'pantalla_gb', 'ajustes.json')
@@ -550,18 +584,22 @@ class App:
                     except (OSError, ValueError):
                         pass
         s.a = {x[0]: list(s.g.get(x[0]) or base(x)) for x in SISTEMAS}
-        s.mirados, s.dejado = {}, set()
+        s.mirados, s.previos, s.dejado = {}, {}, set()
+    def antes_de(s, S):   # el filtro que ya tenia una consola
+        if S[0] not in s.previos:
+            s.previos[S[0]] = previo(S)
+        return s.previos[S[0]]
     def info(s):   # (filtro que ya tenia, juegos con filtro propio)
         k = s.S[0]
         if k not in s.mirados:
-            s.mirados[k] = (previo(s.S), por_juego(s.S))
+            s.mirados[k] = (s.antes_de(s.S), por_juego(s.S))
         return s.mirados[k]
     @property
     def ya(s):   # se esta mostrando el filtro que ya tenia, sin tocarlo
         return None if s.S[0] in s.g or s.S[0] in s.dejado else s.info()[0]
     def anotar(s):
         with open(AJUSTES + '.tmp', 'w') as f:
-            json.dump({'v': 3, 'idioma': s.id, 'ultimo': s.S[0], 's': s.g, 'vistos': s.vistos}, f)
+            json.dump({'v': 3, 'todas': s.todas, 'idioma': s.id, 'ultimo': s.S[0], 's': s.g, 'vistos': s.vistos}, f)
         os.replace(AJUSTES + '.tmp', AJUSTES)
         os.sync()
     @property
@@ -610,13 +648,13 @@ class App:
     def filas(s):
         a, S = s.A, s.S
         if s.ya:
-            return [('filtro', s.ya[0]), ('idioma', dict(IDIOMAS)[s.id])]
+            return [('filtro', s.ya[0])]
         r = [('filtro', s.t('propio') if not a[5] else os.path.splitext(os.path.basename(a[5]))[0])]
         if not a[5]:
             r += [('color', s.t('%s%d' % (('p', a[0]) if S[5] == 'gb' and a[0] else ('c', S[6][0][a[0]])))), ('efecto', s.t('e%d' % S[6][1][a[1]])), ('fuerza', s.t('f%d' % a[2])),
                   ('sombra' if S[5] == 'gb' else 'suave', s.t('si' if a[3] else 'no'))]
         n, k, t = tamanos(S)[a[4]]
-        return r + [('tam', s.t(n) + (' (%dx)' % k if k else '')), ('idioma', dict(IDIOMAS)[s.id])]
+        return r + [('tam', s.t(n) + (' (%dx)' % k if k else ''))]
     def estado(s):
         if s.error:
             return s.t('nopre') % s.error, s.E['ojo']
@@ -627,6 +665,8 @@ class App:
         return s.t('cargando'), s.E['suave']
     def pintar(s):
         P, E, F = s.P, s.E, C.c_float
+        if s.vista != 'editar':
+            return s.p_centro() if s.vista == 'inicio' else s.p_config()
         P.gl('glBindFramebuffer', 0x8D40, 0)
         P.gl('glViewport', 0, 0, P.an, P.al)
         P.gl('glClearColor', F(0), F(0), F(0), F(1)); P.gl('glClear', 0x4000)
@@ -636,11 +676,171 @@ class App:
             return
         P.lote = []
         P.redonda(14, 8, 612, 36, 14, E['fondo'])
-        P.texto(320, 13, '%s: %s' % (s.t('para'), s.S[1]), 'g', E['texto'], 'c')
+        w = P.ancho(s.S[1], 'g')
+        P.texto(320 + 24, 13, s.S[1], 'g', E['texto'], 'c')
         if len(s.sis) > 1 and not s.lista:
             P.texto(30, 16, '< L1', 'p', E['suave']); P.texto(610, 16, 'R1 >', 'p', E['suave'], 'd')
         (s.p_lista if s.lista else s.p_ajustes)()
         P.volcar()
+        P.lote = []
+        P.icono(s.S[0], 320 - w / 2.0 - 24, 13, 42, 26)
+        P.volcar(P.t_ico, P.ui_ico)
+    # --- menu principal
+    COL, AN, AL, X0, Y0, PX, PY = 4, 134, 82, 31, 64, 148, 118
+    def fila_arriba(s):   # primera fila que se ve (caben 3)
+        n = (len(s.sis) + s.COL) // s.COL   # con Configuracion
+        f = s.pos // s.COL
+        v = getattr(s, 'arriba', 0)
+        s.arriba = max(0, min(n - 3, f if f < v else f - 2 if f > v + 2 else v))
+        return s.arriba
+    def pendientes(s):
+        return [x for x in SISTEMAS if s.a[x[0]] != (s.g.get(x[0]) or base(x))]
+    def resumen(s, S):   # que filtro tiene esa consola, y si esta guardado
+        a, g = s.a[S[0]], s.g.get(S[0])
+        if a != (g or base(S)):
+            return s.t('pend'), 'ojo'
+        if g and g[5]:
+            return os.path.splitext(os.path.basename(g[5]))[0], 'bien'
+        if g:
+            c = s.t('p%d' % g[0]) if S[5] == 'gb' and g[0] else s.t('c%d' % S[6][0][g[0]])
+            return c + (' + ' + s.t('e%d' % S[6][1][g[1]]) if g[1] else ''), 'bien'
+        p = s.antes_de(S)
+        return (p[0], 'bien') if p else (s.t('sinf'), 'suave')
+    def fondo(s):
+        P, F, c = s.P, C.c_float, s.E['fondo']
+        P.gl('glBindFramebuffer', 0x8D40, 0); P.gl('glViewport', 0, 0, P.an, P.al)
+        P.gl('glClearColor', F(c[0]), F(c[1]), F(c[2]), F(1)); P.gl('glClear', 0x4000)
+        P.lote = []
+    def p_centro(s):
+        P, E, n = s.P, s.E, len(s.sis) + 1
+        q = min(1, (time.time() - s.cuando) / .14)
+        q = 1 if PRUEBA else q * (2 - q)   # sale rapido y frena
+        s.mueve = q < 1
+        s.sube = s.arriba if q == 1 else s.sube + (s.arriba - s.sube) * q
+        s.fondo()
+        lugar = []
+        for i in range(n):
+            z = 1 + .09 * (q if i == s.pos else 1 - q if i == s.antes else 0)
+            y = s.Y0 + (i // s.COL - s.sube) * s.PY
+            if -s.PY < y < 440:
+                lugar.append((i == s.pos, i, s.X0 + i % s.COL * s.PX - s.AN * (z - 1) / 2, y - s.AL * (z - 1) / 2, s.AN * z, s.AL * z))
+        lugar.sort()
+        for act, i, x, y, w, al in lugar:
+            if act:
+                P.redonda(x - 5, y - 5, w + 10, al + 10, 21, E['texto'][:3] + (q,)); P.redonda(x - 2, y - 2, w + 4, al + 4, 18, E['fondo'][:3] + (1,))
+        P.volcar()
+        P.lote = []
+        for act, i, x, y, w, al in lugar:
+            P.icono(ICONOS[-1] if i == n - 1 else s.sis[i][0], x, y, w, al)
+        P.volcar(P.t_ico, P.ui_ico)
+        P.lote = []
+        for act, i, x, y, w, al in lugar:
+            S = s.sis[i] if i < n - 1 else None
+            P.texto(x + w / 2, y + al + (7 if act else 3), P.cabe(S[1] if S else s.t('config'), 'p', 144), 'p', E['texto'] if act else E['suave'], 'c')
+            if S and S[0] in s.g:
+                P.redonda(x + w - 13, y - 3, 16, 16, 8, E['fondo'][:3] + (1,)); P.redonda(x + w - 11, y - 1, 12, 12, 6, E['bien'])
+        for y, al in ((0, 52), (422, 58)):   # tapa lo que se asoma al bajar
+            P.caja(0, y, 640, al, E['fondo'][:3] + (1,))
+        P.texto(31, 12, s.t('centro'), 't', E['texto'])
+        P.texto(609, 22, '%d / %d' % (s.pos + 1, n), 'p', E['suave'], 'd')
+        if s.aviso:
+            t, c = s.aviso, E['ojo']
+        elif s.pos == n - 1:
+            t, c = s.t('configd'), E['suave']
+        else:
+            t, c = s.resumen(s.sis[s.pos])
+            t, c = s.sis[s.pos][1] + ':  ' + t, E[c]
+        P.texto(320, 426, P.cabe(t, 'p', 590), 'p', c, 'c')
+        P.teclas(450, s.t('pieini'), E['suave'])
+        P.volcar()
+    def b_centro(s, b):
+        n, C_, p = len(s.sis) + 1, s.COL, s.pos
+        if b != 'b':
+            s.sale, s.aviso = False, ''
+        if b in ('left', 'right'):
+            p = (p + (1 if b == 'right' else -1)) % n
+        elif b in ('l1', 'r1'):
+            p = max(0, min(n - 1, p + (12 if b == 'r1' else -12)))
+        elif b == 'up':
+            p = p - C_ if p >= C_ else p
+        elif b == 'down':
+            p = min(p + C_, n - 1) if p // C_ < (n - 1) // C_ else p
+        elif b == 'start' or (b == 'a' and p == n - 1):
+            s.vista, s.cf, s.idi, s.seguro = 'config', 0, None, 0
+        elif b == 'a':
+            s.i, s.fila, s.vista, s.lista, s.panel = p, 0, 'editar', None, True
+        elif b == 'b':
+            if s.pendientes() and not s.sale:
+                s.sale, s.aviso = True, s.t('salir')
+                return True
+            return False
+        if p != s.pos:
+            s.antes, s.pos, s.cuando = s.pos, p, time.time()
+            s.fila_arriba()
+        return True
+    # --- configuracion
+    def p_config(s):
+        P, E = s.P, s.E
+        s.fondo()
+        P.texto(31, 12, s.t('config') if s.idi is None else s.t('idioma'), 't', E['texto'])
+        if s.idi is None:
+            fs = [(s.t('idioma'), dict(IDIOMAS)[s.id]), (s.t('cons'), s.t('cons1' if s.todas else 'cons0')),
+                  (s.t('borrar'), {0: str(len(s.g)), 1: s.t('seguro'), 2: s.t('hecho')}[s.seguro]), (s.t('version'), VERSION)]
+            sel = s.cf
+        else:
+            fs, sel = [(n, '*' if k == s.id else '') for k, n in IDIOMAS], s.idi
+        al = 46
+        P.redonda(31, 66, 578, al * len(fs) + 12, 20, E['texto'][:3] + (.07,))
+        for i, (n, v) in enumerate(fs):
+            y, act = 72 + i * al, i == sel
+            if act:
+                P.redonda(37, y, 566, al, 15, E['barra'])
+            elif i and i - 1 != sel:
+                P.caja(57, y, 526, 1, E['texto'][:3] + (.10,))
+            c = E['elegido'] if act else E['texto']
+            P.texto(57, y + 11, P.cabe(n, 'g', 330), 'g', c)
+            if v == '*':
+                P.redonda(564, y + 16, 14, 14, 7, c)
+            else:
+                fl = '  >' if s.idi is None and i == 0 else ''
+                P.texto(583, y + 11, P.cabe(v, 'g', 240) + fl, 'g', c if act else E['suave'], 'd')
+        P.teclas(450, s.t('piecfg' if s.idi is None else 'pieidi'), E['suave'])
+        P.volcar()
+    def b_config(s, b):
+        if s.idi is not None:
+            if b in ('up', 'down'):
+                s.idi = (s.idi + (1 if b == 'down' else -1)) % len(IDIOMAS)
+            elif b in ('a', 'start', 'right'):
+                s.id, s.idi = IDIOMAS[s.idi][0], None
+                s.P.idioma(s.id)
+                s.clave = None   # los avisos de la vista previa cambian de idioma
+                s.anotar()
+            elif b in ('b', 'left'):
+                s.idi = None
+            return True
+        if b in ('up', 'down'):
+            s.cf, s.seguro = (s.cf + (1 if b == 'down' else -1)) % 4, 0
+        elif b in ('a', 'left', 'right') and s.cf == 1:
+            k = s.S[0]
+            s.todas = not s.todas
+            s.sis = SISTEMAS if s.todas else s.hay
+            s.i = next((n for n, x in enumerate(s.sis) if x[0] == k), 0)
+            s.anotar()
+        elif b in ('a', 'right') and s.cf == 0:
+            s.idi = [x[0] for x in IDIOMAS].index(s.id)
+        elif b == 'a' and s.cf == 2:
+            if s.seguro == 1:
+                for x in SISTEMAS:
+                    quitar(x)
+                    s.a[x[0]] = base(x)
+                s.g, s.mirados, s.previos, s.dejado, s.clave, s.seguro = {}, {}, {}, set(), None, 2
+                s.anotar()
+            else:
+                s.seguro = 1
+        elif b in ('b', 'start'):
+            s.vista, s.pos, s.antes = 'inicio', len(s.sis), len(s.sis)
+            s.fila_arriba()
+        return True
     def p_ajustes(s):
         P, E, a, fs = s.P, s.E, s.A, s.filas()
         y0 = 470 - len(fs) * 27 - 50
@@ -673,7 +873,7 @@ class App:
         P.texto(34, 427, P.cabe(av, 'p', 330), 'p', E['bien'] if ok else E['ojo'])
         t, c = s.estado()
         P.texto(606, 427, P.cabe(t, 'p', 570 - P.ancho(P.cabe(av, 'p', 330), 'p')), 'p', c, 'd')
-        P.texto(320, 447, s.t('pie'), 'p', E['suave'], 'c')
+        P.teclas(447, s.t('pie'), E['suave'], 590)
     def p_lista(s):
         P, E, L = s.P, s.E, s.lista
         P.redonda(14, 224, 612, 246, 18, E['fondo'])
@@ -697,7 +897,7 @@ class App:
             P.texto(34, 427, P.cabe(t, 'p', 570), 'p', c)
         elif s.otros:
             P.texto(34, 427, P.cabe(s.t('otros') % s.otros, 'p', 570), 'p', E['suave'])
-        P.texto(320, 447, s.t('pielista'), 'p', E['suave'], 'c')
+        P.teclas(447, s.t('pielista'), E['suave'], 590)
     # --- lista de filtros
     def abrir(s, cat=None):
         if cat is None:
@@ -721,6 +921,8 @@ class App:
             p = next((k for k, x in enumerate(it) if x[1] == s.A[5]), 0)
             s.lista = {'nivel': 1, 'items': it, 'pos': p, 'titulo': s.lista['items'][s.lista['pos']][0] + ' (%d)' % len(it), 'ver': it[p][1]}
     def boton(s, b):
+        if s.vista != 'editar':
+            return s.b_centro(b) if s.vista == 'inicio' else s.b_config(b)
         s.aviso = ''
         a = s.A
         if b == 'x':
@@ -754,7 +956,9 @@ class App:
             s.fila = 0 if not s.lista else s.fila
             return True
         if b == 'b':
-            return False
+            s.vista, s.pos, s.antes = 'inicio', s.i, s.i
+            s.fila_arriba()
+            return True
         if b in ('l1', 'r1'):
             s.i = (s.i + (1 if b == 'r1' else -1)) % len(s.sis)
         elif b in ('up', 'down'):
@@ -775,16 +979,13 @@ class App:
             s.a[s.S[0]] = base(s.S)
             s.anotar()
             s.mirados.pop(s.S[0], None)
+            s.previos.pop(s.S[0], None)
             s.dejado.discard(s.S[0])
             s.aviso = s.t('vuelve') % s.ya[0] if s.ya else s.t('okq')
         elif b in ('left', 'right', 'a'):
             n, d = s.filas()[s.fila][0], -1 if b == 'left' else 1
             if n == 'filtro':
                 s.abrir()
-            elif n == 'idioma':
-                k = [x[0] for x in IDIOMAS]
-                s.id = k[(k.index(s.id) + d) % len(k)]
-                s.anotar()
             else:
                 j = {'color': 0, 'efecto': 1, 'fuerza': 2, 'sombra': 3, 'suave': 3, 'tam': 4}[n]
                 m = (len(s.S[6][0]), len(s.S[6][1]), 3, 2, len(tamanos(s.S)))[j]
@@ -798,8 +999,10 @@ class App:
         pint, sig = True, 0
         while True:
             if pint:
-                ext = s.A[5] or s.ya or (s.lista and s.lista.get('ver'))
-                if ext and not guion and not PRUEBA:   # no cargar cada filtro mientras se pasa rapido por la lista
+                ext = s.vista == 'editar' and (s.A[5] or s.ya or (s.lista and s.lista.get('ver')))
+                if s.vista != 'editar':
+                    sig = 0
+                elif ext and not guion and not PRUEBA:   # no cargar cada filtro mientras se pasa rapido por la lista
                     sig = time.time() + .3
                 else:
                     s.cargar()
@@ -810,13 +1013,13 @@ class App:
                     P.gl('glReadPixels', 0, 0, P.an, P.al, 0x1908, 0x1401, buf)
                     open(guion.pop(0)[5:], 'wb').write(buf.raw)
                 S.SDL_GL_SwapWindow(P.w)
-                pint = False
+                pint = s.vista == 'inicio' and s.mueve
             b = None
             if guion:
                 b = guion.pop(0)
             elif 'PRUEBA_GUION' in os.environ:
                 return
-            elif S.SDL_WaitEventTimeout(C.byref(ev), 100 if sig else 1000):
+            elif S.SDL_WaitEventTimeout(C.byref(ev), 1 if pint else 100 if sig else 1000):
                 r = bytes(ev)
                 t = int.from_bytes(r[:4], 'little')
                 if t == 0x100:

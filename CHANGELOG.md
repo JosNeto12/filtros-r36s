@@ -2,6 +2,14 @@
 
 La versión está en `ports/filtros/VERSION`. Se usa `mayor.menor.arreglo`.
 
+## 0.13.0 (28 dic 2026) · beta
+
+- Nuevo menú principal, "Centro de Filtros": las consolas en cuadrícula, con sus íconos. Un punto verde marca las que tienen filtro guardado.
+- Nueva sección Configuración: idioma, mostrar todas las consolas o solo las que tienen juegos, y quitar todos los filtros.
+- Francés, chino y japonés. En total son seis idiomas, también en "Conectar a la PC" y en el menú de encendido.
+- B vuelve al menú. Si hay cambios sin guardar, avisa antes de salir.
+- Para tener los idiomas nuevos en el menú de encendido, abre otra vez "Instalar barra de volumen".
+
 ## 0.12.0 (28 dic 2026) · beta
 
 - Nuevo port "Conectar a la PC": la consola funciona como memoria USB por el puerto OTG, sin sacar la micro SD. Probado en un clon de R36S.
