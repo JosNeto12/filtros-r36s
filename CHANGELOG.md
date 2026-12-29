@@ -2,6 +2,10 @@
 
 La versión está en `ports/filtros/VERSION`. Se usa `mayor.menor.arreglo`.
 
+## 0.12.0 (28 dic 2026) · beta
+
+- Nuevo port "Conectar a la PC": la consola funciona como memoria USB por el puerto OTG, sin sacar la micro SD. Probado en un clon de R36S.
+
 ## 0.11.1 (28 dic 2026) · beta
 
 - Al abrirla por primera vez, quita la app anterior ("Pantalla Game Boy") después de pasar su configuración.

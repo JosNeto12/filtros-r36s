@@ -18,7 +18,7 @@ jobs:
           for f in glob.glob('ports/**/*.py', recursive=True):
               ast.parse(open(f, encoding='utf-8').read(), feature_version=(3, 7)); print('ok', f)
           P
-          for f in ports/*.sh tools/R36S/*.sh; do bash -n "$f"; ! grep -q $'\r' "$f"; done
+          for f in ports/*.sh ports/usb_pc/*.sh tools/R36S/*.sh; do bash -n "$f"; ! grep -q $'\r' "$f"; done
       - name: Empacar
         run: zip -r "Filtros_R36S_v$(cat ports/filtros/VERSION).zip" ports tools LICENSE README.md README.en.md
       - name: Publicar version

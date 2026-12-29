@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![versión](https://img.shields.io/badge/versión-0.11.1_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
+[![versión](https://img.shields.io/badge/versión-0.12.0_beta-5b6cff)](CHANGELOG.md) [![licencia](https://img.shields.io/badge/licencia-MIT-lightgrey)](LICENSE)
 
 **Español** · [English](README.en.md)
 
@@ -32,6 +32,17 @@ Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los me
 ![Barra de volumen](docs/barra.png) ![Menú de encendido](docs/apagado.png)
 
 <sub>Las dos últimas imágenes son montajes hechos con los gráficos reales.</sub>
+
+### Conectar a la PC
+Convierte la consola en una memoria USB para copiar juegos sin sacar la micro SD.
+
+![Conectar a la PC](docs/conectar.png)
+
+1. Abre **Ports > Conectar a la PC** y conecta un cable USB **de datos** al puerto **OTG**.
+2. Copia lo que quieras. La PC solo ve la partición de juegos, y no se puede jugar mientras tanto.
+3. Al terminar, **expulsa la unidad en la PC**. La consola vuelve sola al menú.
+
+Funciona en un clon de R36S con ArkOS y kernel 5.10. En otros modelos puede que el puerto no lleve datos. Necesita la carpeta `ports/filtros`. Si algo falla, el registro queda en `tools/R36S/usb_log.txt`.
 
 ## Requisitos
 - R36S o clon con **ArkOS** o un derivado, y pantalla de 640×480.

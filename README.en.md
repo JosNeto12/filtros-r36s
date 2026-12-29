@@ -1,6 +1,6 @@
 # Filtros R36S
 
-[![version](https://img.shields.io/badge/version-0.11.1_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+[![version](https://img.shields.io/badge/version-0.12.0_beta-5b6cff)](CHANGELOG.md) [![license](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 
 [Español](README.md) · **English**
 
@@ -24,6 +24,17 @@ Choose how each system looks on your R36S, with a live preview and no RetroArch 
 ![Filter list](docs/lista.png) ![Volume bar](docs/barra.png)
 
 <sub>The volume bar picture is a mockup made with the real graphics.</sub>
+
+### Connect to PC
+Turns the console into a USB drive, so you can copy games without removing the SD card.
+
+![Connect to PC](docs/conectar.png)
+
+1. Open **Ports > Conectar a la PC** and plug a USB **data** cable into the **OTG** port.
+2. Copy your files. The PC only sees the games partition, and you cannot play meanwhile.
+3. When done, **eject the drive on the PC**. The console goes back to the menu by itself.
+
+Works on an R36S clone with ArkOS and kernel 5.10. On other models the port may not carry data. It needs the `ports/filtros` folder. If something fails, the log is in `tools/R36S/usb_log.txt`.
 
 ## Requirements
 - R36S or clone running **ArkOS** or a derivative, with a 640×480 screen.
