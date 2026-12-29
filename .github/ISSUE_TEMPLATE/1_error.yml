@@ -1,0 +1,83 @@
+name: 🐞 Reportar un error / Report a bug
+description: Algo no funciona o se ve mal / Something is broken or looks wrong
+title: "[Error] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por ayudar. Puedes escribir en español o en inglés. / Thanks for helping. Spanish or English are both fine.
+  - type: dropdown
+    id: parte
+    attributes:
+      label: ¿Dónde falla? / Where does it fail?
+      options:
+        - Centro de Filtros (menú, vista previa) / Filter Center (menu, preview)
+        - El filtro dentro del juego / The filter inside the game
+        - Barra de volumen y brillo / Volume and brightness bar
+        - Menú del botón de encendido / Power button menu
+        - Conectar a la PC / Connect to PC
+        - Instalación / Installation
+        - Traducción / Translation
+        - Otra cosa / Something else
+    validations:
+      required: true
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué pasó y qué esperabas? / What happened, and what did you expect?
+      placeholder: "Abrí Super Nintendo, elegí Tubo curvo, guardé, y el juego salió sin filtro."
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para repetirlo / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de la app / App version
+      description: Sale en Configuración / Shown in Settings
+      placeholder: v0.13.0
+    validations:
+      required: true
+  - type: input
+    id: consola
+    attributes:
+      label: Modelo de consola / Console model
+      description: Original o clon; si sabes lo que dice la placa, mejor / Original or clone, and the board name if you know it
+      placeholder: R36S clon, placa R36S-V12
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema instalado / Installed system
+      placeholder: ArkOS 2.0 (fecha) / dArkOS / ...
+    validations:
+      required: true
+  - type: input
+    id: juego
+    attributes:
+      label: Consola y emulador del juego / Game system and emulator
+      description: Solo si falla dentro de un juego / Only if it fails inside a game
+      placeholder: SNES, Snes9x
+  - type: textarea
+    id: registros
+    attributes:
+      label: Registros / Logs
+      description: |
+        Pega el contenido de los que existan. Revísalos antes: esto es público. / Paste any that exist. Check them first: this is public.
+        `ports/filtros/error.txt`, `ports/filtros/salida.txt`, `tools/R36S/barra_log.txt`, `tools/R36S/mejoras_log.txt`, `tools/R36S/usb_log.txt`
+      render: text
+  - type: textarea
+    id: fotos
+    attributes:
+      label: Fotos o video / Photos or video
+      description: Arrástralos aquí / Drag them here

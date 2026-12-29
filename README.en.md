@@ -8,7 +8,7 @@ Choose how each system looks on your R36S, with a live preview and no RetroArch 
 
 ![Main menu](docs/centro.png) ![Super Nintendo filters](docs/filtros.png)
 
-> **Beta.** Tested on PC (RetroArch 1.18 and 1.22) and in a virtual machine, but not yet on enough consoles. Back up your SD card first.
+> **Beta.** Fully working on an R36S clone with ArkOS (R36S-V12 board), and tested on PC with RetroArch 1.18 and 1.22. Other models still need testing: back up your SD card first and [tell us how it went](../../issues/new/choose).
 
 ## Features
 - **Main menu:** your systems in a grid, each with its icon and current filter. Open one to change its filter.
@@ -76,7 +76,7 @@ Filters apply the next time you open a game. To add more, copy `.glslp` files wi
 - **Extras:** open **Options > Tools > R36S > Quitar mejoras** and reboot.
 
 ## Problems
-Open an issue with your model, your OS and these files if they exist: `error.txt` and `salida.txt` in `ports/filtros`, `barra_log.txt` and `mejoras_log.txt` in `tools/R36S`. Check them before posting.
+**[Report a bug or send a suggestion](../../issues/new/choose)** (GitHub account needed). These files help a lot, if they exist: `error.txt` and `salida.txt` in `ports/filtros`, `barra_log.txt` and `mejoras_log.txt` in `tools/R36S`. Check them before posting.
 
 ## License
 Code and artwork: [MIT](LICENSE). Outfit and Noto Sans CJK fonts: [SIL OFL 1.1](ports/filtros/OFL.txt). No games, BIOS files or third-party filters are included. System names belong to their owners; this project is not affiliated with them.

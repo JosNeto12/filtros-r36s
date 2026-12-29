@@ -8,7 +8,7 @@ Elige cómo se ve cada consola en tu R36S, con vista previa y sin salir a los me
 
 ![Menú principal](docs/centro.png) ![Filtros de Super Nintendo](docs/filtros.png)
 
-> **Beta.** Está probado en PC (RetroArch 1.18 y 1.22) y en una máquina virtual, pero todavía no en suficientes consolas. Respalda tu micro SD antes de instalar.
+> **Beta.** Funciona completa en un clon de R36S con ArkOS (placa R36S-V12) y está probada en PC con RetroArch 1.18 y 1.22. Falta probarla en más modelos: respalda tu micro SD antes de instalar y [cuéntanos cómo te fue](../../issues/new/choose).
 
 ## Qué hace
 
@@ -88,7 +88,7 @@ Los `.slangp` y `.cgp` no sirven con el video `gl` de ArkOS; la app dice cuánto
 - **Extras:** abre **Opciones > Tools > R36S > Quitar mejoras** y reinicia.
 
 ## Si algo falla
-Abre un *issue* con tu modelo, el sistema que usas y estos archivos, si existen:
+**[Reporta un error o manda una sugerencia](../../issues/new/choose)** (necesitas una cuenta de GitHub). Ayudan mucho estos archivos, si existen:
 - `ports/filtros/error.txt` y `ports/filtros/salida.txt`
 - `tools/R36S/barra_log.txt` y `tools/R36S/mejoras_log.txt`
 

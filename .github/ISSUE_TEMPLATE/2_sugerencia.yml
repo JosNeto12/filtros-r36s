@@ -1,0 +1,33 @@
+name: 💡 Sugerencia / Suggestion
+description: Una idea, una consola que falta o una traducción / An idea, a missing system or a translation
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: ¿De qué se trata? / What is it about?
+      options:
+        - Agregar una consola / Add a system
+        - Filtro o paleta nueva / New filter or palette
+        - Diseño de la app / App design
+        - Idioma o traducción / Language or translation
+        - Compatibilidad con otro equipo o sistema / Support for another device or system
+        - Otra cosa / Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cuéntame tu idea / Tell me your idea
+      description: En traducciones, pon el texto actual y cómo debería decir / For translations, include the current text and the correct one
+    validations:
+      required: true
+  - type: textarea
+    id: para
+    attributes:
+      label: ¿Para qué te serviría? / How would it help you?
+  - type: textarea
+    id: ejemplo
+    attributes:
+      label: Imágenes o ejemplos / Images or examples

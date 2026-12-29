@@ -1,0 +1,30 @@
+name: ✅ Me funcionó / It works for me
+description: Cuenta en qué consola lo probaste / Tell us which console you tested
+title: "[Funciona] "
+body:
+  - type: input
+    id: consola
+    attributes:
+      label: Modelo de consola / Console model
+      placeholder: R36S original, panel 4
+    validations:
+      required: true
+  - type: input
+    id: sistema
+    attributes:
+      label: Sistema instalado / Installed system
+    validations:
+      required: true
+  - type: checkboxes
+    id: partes
+    attributes:
+      label: ¿Qué te funcionó? / What worked?
+      options:
+        - label: Centro de Filtros / Filter Center
+        - label: Barra de volumen y brillo / Volume and brightness bar
+        - label: Menú de encendido / Power menu
+        - label: Conectar a la PC / Connect to PC
+  - type: textarea
+    id: notas
+    attributes:
+      label: Comentarios / Comments
