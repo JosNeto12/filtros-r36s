@@ -27,4 +27,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REF_NAME" = "v$(cat ports/filtros/VERSION)"
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && exit 0   # ya se publico a mano
           gh release create "$GITHUB_REF_NAME" Filtros_R36S_*.zip --prerelease --title "Filtros R36S $GITHUB_REF_NAME" --notes-file CHANGELOG.md
